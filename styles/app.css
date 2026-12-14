@@ -143,8 +143,10 @@ h1, h2, h3, p { margin: 0; }
 .stepper-row .label { color: var(--muted); font-size: 15px; font-weight: 600; width: 64px; flex: none; }
 .stepper { display: flex; align-items: center; gap: var(--s2); margin-left: auto; }
 .stepper button { width: 56px; height: 56px; border-radius: 14px; background: var(--fill); font-size: 30px; line-height: 1; font-weight: 500; color: var(--accent); }
+.stepper-input { font: inherit; font-size: 40px; font-weight: 700; color: var(--ink); background: none; border: 0; border-bottom: 2px solid var(--line); border-radius: 0; padding: 0; height: 56px; width: 92px; -webkit-appearance: none; appearance: none; }
+.stepper-input:focus { outline: 0; border-bottom-color: var(--accent); }
 .stepper button:active { background: var(--accent-soft); }
-.stepper output { min-width: 76px; text-align: center; font-size: 40px; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
+.stepper output, .stepper-input { min-width: 76px; text-align: center; font-size: 40px; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
 .stepper.compact { gap: 0; margin-left: 0; background: var(--fill); border-radius: var(--r-btn); }
 .stepper.compact button { width: var(--tap); height: var(--tap); font-size: 24px; background: none; border-radius: var(--r-btn); }
 .stepper.compact output { min-width: 24px; font-size: 18px; font-weight: 650; letter-spacing: 0; }
@@ -198,7 +200,7 @@ textarea.input, .field textarea { min-height: 88px; resize: vertical; }
 .ex-head { display: flex; align-items: center; gap: var(--s2); }
 .ex-head .t-exercise { flex: 1; min-width: 0; }
 .skipped .t-exercise { color: var(--muted); }
-.screen-sub { margin: 0 2px var(--s3); }
+
 .cal-head { display: flex; align-items: center; gap: var(--s2); }
 .cal-head b { flex: 1; text-align: center; font-size: 19px; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: var(--s3); }

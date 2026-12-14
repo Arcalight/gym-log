@@ -15,9 +15,10 @@ GymLog.ui.registerTab({
         '</div><div class="sub mt-3">' + (sch.lastSession ? 'Last Session: ' + e(sch.lastSession.dayName) + ', ' + ago(sch.lastSession.daysAgo) : 'No Sessions yet') + '</div>' +
         '<button class="btn btn-primary btn-lg btn-block mt-3" data-start="' + e(u.dayId) + '">Start ' + e(u.name) + '</button></div>';
       if (sch.comingUp.length) {
-        html += '<div class="card"><div class="card-title">Coming up</div><div class="list">' + sch.comingUp.map((c) =>
+        const up = sch.comingUp.slice(0, 3); // UI cap; the full forecast is on the Calendar tab
+        html += '<div class="card"><div class="card-title">Coming up</div><div class="list">' + up.map((c) =>
           '<div class="list-row"><span class="grow">' + e(c.name) + '</span><span class="val">' + e(fmt(c.date)) + '</span></div>').join('') +
-          '</div><div class="sub mt-3">A forecast, not a commitment.</div></div>';
+          '</div><div class="sub mt-3">A forecast, not a commitment. See the Calendar tab for more.</div></div>';
       }
     } else {
       html += '<div class="empty card"><h2>No Workout Days yet</h2><p>Add some in the Plan tab to get started.</p></div>';

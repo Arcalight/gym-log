@@ -21,12 +21,14 @@ GymLog.ui = (function () {
   const runHooks = () => hooks.forEach((h) => h(ctx));
 
   // A full screen that is not a tab (e.g. the Session). Tabs stay available; none is highlighted.
-  function openScreen(title, render) {
+  function openScreen(title, render, opts) {
+    opts = opts || {};
     document.getElementById('title').textContent = title;
     const el = document.getElementById('screen');
     el.innerHTML = '';
+    el.dataset.screen = opts.name || '';
     render(el, ctx);
-    document.querySelectorAll('#tabs button').forEach((b) => b.classList.remove('on'));
+    document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === opts.tab));
     runHooks();
   }
 
@@ -35,6 +37,7 @@ GymLog.ui = (function () {
     document.getElementById('title').textContent = current.title;
     const el = document.getElementById('screen');
     el.innerHTML = '';
+    el.dataset.screen = '';
     current.render(el, ctx);
     document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === current.id));
     runHooks();

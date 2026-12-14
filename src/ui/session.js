@@ -4,16 +4,17 @@
   const fmt = (s) => s.weight + '×' + s.reps;
   const stepper = (label, unit, attr, down, up, value, what) =>
     '<div class="stepper-row"><span class="label">' + label + (unit ? '<br><small>' + unit + '</small>' : '') + '</span><div class="stepper">' +
-    '<button data-' + attr + '="-' + down + '" aria-label="' + what + ' down">−</button><output data-' + attr + 'v>' + value + '</output>' +
+    '<button data-' + attr + '="-' + down + '" aria-label="' + what + ' down">−</button><input class="stepper-input" data-' + attr + 'v inputmode="' + (attr === 'w' ? 'decimal' : 'numeric') + '" value="' + value + '" aria-label="' + what + '">' +
     '<button data-' + attr + '="' + up + '" aria-label="' + what + ' up">+</button></div></div>';
 
   function openSession() {
-    GymLog.ui.openScreen('Session', (el, { core }) => {
+    GymLog.ui.openScreen('Session', (el, { core }) => {  // title is replaced by the day name below
       const s = core.getActiveSession();
       if (!s) { GymLog.ui.show('today'); return; }
+      document.getElementById('title').textContent = s.dayName;
       const rec = core.getSessionSummary(s.id).recordSets;
       const lib = core.getExerciseLibrary();
-      el.innerHTML = '<div class="sub screen-sub">' + e(s.dayName) + '</div>' + s.exercises.map((x, i) => x.skipped ?
+      el.innerHTML = s.exercises.map((x, i) => x.skipped ?
         '<div class="card skipped" data-ex="' + i + '"><div class="ex-head"><span class="t-exercise">' + e(x.name) + '</span><span class="badge">Skipped</span>' +
         '<button class="btn btn-ghost btn-sm" data-unskip>Undo skip</button></div></div>' :
         '<div class="card" data-ex="' + i + '"><div class="ex-head"><span class="t-exercise">' + e(x.name) + '</span>' +
@@ -49,9 +50,13 @@
         if (sk) sk.addEventListener('click', () => run(() => core.skipSessionExercise(x.exerciseId)));
         let w = x.prefill.weight, r = x.prefill.reps;
         const wv = card.querySelector('[data-wv]'), rv = card.querySelector('[data-rv]');
-        card.querySelectorAll('[data-w]').forEach((b) => b.addEventListener('click', () => { w = Math.max(0, w + Number(b.dataset.w)); wv.textContent = w; }));
-        card.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => { r = Math.max(1, r + Number(b.dataset.r)); rv.textContent = r; }));
-        card.querySelector('[data-log]').addEventListener('click', () => { core.logSet(x.exerciseId, w, r); openSession(); });
+        // Typed value: accepted only if a number >= min (reps must be whole); otherwise revert to the previous value.
+        const typed = (inp, prev, min, whole) => { const n = inp.value.trim() === '' ? NaN : Number(inp.value); return Number.isFinite(n) && n >= min && (!whole || Number.isInteger(n)) ? n : prev; };
+        const commit = () => { w = typed(wv, w, 0, false); r = typed(rv, r, 1, true); wv.value = w; rv.value = r; };
+        wv.addEventListener('change', commit); rv.addEventListener('change', commit);
+        card.querySelectorAll('[data-w]').forEach((b) => b.addEventListener('click', () => { commit(); w = Math.max(0, w + Number(b.dataset.w)); wv.value = w; }));
+        card.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => { commit(); r = Math.max(1, r + Number(b.dataset.r)); rv.value = r; }));
+        card.querySelector('[data-log]').addEventListener('click', () => { commit(); core.logSet(x.exerciseId, w, r); openSession(); });
         const u = card.querySelector('[data-undo]');
         if (u) u.addEventListener('click', () => { core.undoLastSet(x.exerciseId); openSession(); });
       });
@@ -61,14 +66,14 @@
       el.querySelector('#discard').addEventListener('click', () => {
         if (confirm('Discard this Session and its Sets?')) { core.discardSession(); GymLog.ui.show('today'); }
       });
-    });
+    }, { tab: 'today', name: 'session' });
   }
   GymLog.ui.openSession = openSession;
 
   GymLog.ui.onShow(({ core }) => {
     const b = document.getElementById('banner');
     const s = core.getActiveSession();
-    const onSession = document.getElementById('title').textContent === 'Session';
+    const onSession = document.getElementById('screen').dataset.screen === 'session';
     if (!s || onSession) { b.hidden = true; return; }
     const n = s.exercises.reduce((a, x) => a + x.sets.length, 0);
     b.hidden = false;
