@@ -15,3 +15,13 @@ button{font:inherit;cursor:pointer;border:0}
 .tabs button.on{color:#0a84ff;font-weight:600}
 .tabs i{display:block;font-style:normal;font-size:19px;margin-bottom:1px}
 .banner{background:#111;color:#fff;padding:10px 16px;font-size:14px}
+/* Session screen */
+.banner{cursor:pointer}
+button.primary{background:#0a84ff;color:#fff;border-radius:10px;padding:10px 16px;font-weight:600}
+button.link{background:none;color:#0a84ff;padding:4px 6px}
+button.danger{background:none;color:#d70015;padding:10px}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:44px;height:44px;border-radius:10px;background:#e5e5ea;font-size:22px}
+.stepper output{min-width:64px;text-align:center;font-size:20px;font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{background:#e8f1ff;color:#0a58b8;border-radius:8px;padding:5px 9px;font-size:14px;font-weight:600}
