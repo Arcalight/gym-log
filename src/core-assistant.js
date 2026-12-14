@@ -4,7 +4,8 @@
    and rejects with an Error whose `kind` is one of: 'auth' 'rate-limit' 'server' 'network' 'refused' 'cut-off' 'bad-response'.
    The reply is validated here BEFORE anything is shown; a bad reply changes nothing. */
 (function () {
-  const API_KEY_KEY = 'apiKey';
+  const API_KEY_KEY = 'apiKey', MODEL_KEY = 'claudeModel', DEFAULT_MODEL = 'sonnet-5.5'; // same storage keys as core-profile.js
+  const SESSIONS_KEY = 'sessions', RECENT_SESSIONS = 5;
   const LIMITS = { days: 7, exercisesPerDay: 12, sets: 10, reps: 100, weightLb: 1500, nameLength: 60 };
   const MESSAGES = {
     'no-key': 'Add your Anthropic API key in Settings (the person icon, top right) to build a plan with Claude.',
@@ -47,11 +48,35 @@
 
   GymLog.registerCoreModule('assistant', (ctx) => {
     let pending = null;
+    const clean = (s) => String(s == null ? '' : s).trim();
+
+    // The last few finished Sessions: the heaviest Set of each Exercise that has Sets.
+    function recentResults() {
+      const finished = (ctx.storage.read(SESSIONS_KEY) || []).filter((s) => s.status === 'finished');
+      return finished.slice(-RECENT_SESSIONS).reverse().map((s) => ({
+        date: new Date(s.finishedAt).toISOString().slice(0, 10), dayName: s.dayName,
+        exercises: s.exercises.filter((e) => e.sets.length).map((e) => {
+          const top = e.sets.reduce((b, t) => (t.weight > b.weight || (t.weight === b.weight && t.reps > b.reps) ? t : b));
+          return { name: e.name, weight: top.weight, reps: top.reps };
+        }),
+      })).filter((s) => s.exercises.length);
+    }
+    function request(opts) {
+      const recent = recentResults();
+      const text = GymLog.assistantPrompts.userMessage({
+        profile: ctx.copy(ctx.storage.read('profile') || {}), recent, note: clean(opts && opts.note),
+        feedback: clean(opts && opts.feedback), previous: opts && opts.feedback ? pending : null,
+      });
+      return { text, includesRecentResults: recent.length > 0 };
+    }
     return {
-      async proposePlan() {
+      async proposePlan(opts) {
         if (!ctx.storage.read(API_KEY_KEY)) return fail('no-key');
         let text;
-        try { text = await ctx.assistant.complete({}); } catch (e) { return fail(e && MESSAGES[e.kind] ? e.kind : 'unknown'); }
+        try { text = await ctx.assistant.complete({
+          apiKey: ctx.storage.read(API_KEY_KEY), model: ctx.storage.read(MODEL_KEY) || DEFAULT_MODEL,
+          system: GymLog.assistantPrompts.system, user: request(opts).text, schema: GymLog.assistantPrompts.planSchema,
+        }); } catch (e) { return fail(e && MESSAGES[e.kind] ? e.kind : 'unknown'); }
         let raw = null;
         try { raw = JSON.parse(text); } catch (e) { raw = null; }
         const plan = validPlan(raw);
@@ -59,6 +84,7 @@
         pending = plan;
         return { status: 'ok', proposal: ctx.copy(pending) };
       },
+      getPlanRequestPreview: (opts) => request(opts),
       getPendingPlan: () => (pending ? ctx.copy(pending) : null),
     };
   });
