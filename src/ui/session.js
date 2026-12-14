@@ -8,8 +8,10 @@
       const s = core.getActiveSession();
       if (!s) { GymLog.ui.show('today'); return; }
       const rec = core.getSessionSummary(s.id).recordSets;
-      el.innerHTML = '<div class="sub">' + e(s.dayName) + '</div>' + s.exercises.map((x, i) =>
-        '<div class="card" data-ex="' + i + '"><b>' + e(x.name) + '</b>' +
+      const lib = core.getExerciseLibrary();
+      el.innerHTML = '<div class="sub">' + e(s.dayName) + '</div>' + s.exercises.map((x, i) => x.skipped ?
+        '<div class="card" data-ex="' + i + '"><b>' + e(x.name) + '</b> <span class="sub">Skipped</span> <button class="link" data-unskip>undo skip</button></div>' :
+        '<div class="card" data-ex="' + i + '"><b>' + e(x.name) + '</b> <button class="link" data-swap>Swap</button>' + (x.sets.length ? '' : ' <button class="link" data-skip>Skip</button>') +
         '<div class="sub">Target ' + x.target.sets + ' x ' + x.target.reps + ' at ' + x.target.weight + ' lb</div>' +
         '<div class="sub">Last time: ' + (x.lastTime.length ? x.lastTime.map(fmt).join(', ') : 'none') + '</div>' +
         '<div class="chips">' + (x.sets.map((t, k) => '<span class="chip">' + fmt(t) + (rec[x.exerciseId][k] ? ' &#127942; PR' : '') + '</span>').join('') || '<span class="sub">No Sets yet</span>') +
@@ -17,9 +19,28 @@
         '<div class="row"><div class="stepper"><button data-w="-5" aria-label="Weight down">-</button><output data-wv>' + x.prefill.weight + '</output><button data-w="5" aria-label="Weight up">+</button><span class="sub">lb</span></div></div>' +
         '<div class="row"><div class="stepper"><button data-r="-1" aria-label="Reps down">-</button><output data-rv>' + x.prefill.reps + '</output><button data-r="1" aria-label="Reps up">+</button><span class="sub">reps</span></div>' +
         '<button class="primary" data-log style="margin-left:auto">Log Set</button></div></div>').join('') +
+        '<div class="row"><button class="link" id="add-ex">+ Add exercise</button><button class="link" id="switch-day">Switch day</button></div>' +
+        '<div id="change-panel"></div><datalist id="lib">' + lib.map((l) => '<option value="' + e(l.name) + '">').join('') + '</datalist>' +
         '<div class="row"><button class="primary" id="finish">Finish Session</button><button class="danger" id="discard">Discard Session</button></div>';
+      const run = (fn) => { try { fn(); openSession(); } catch (err) { alert(err.message); } };
+      const panel = el.querySelector('#change-panel');
+      const askName = (label, go) => {
+        panel.innerHTML = '<div class="row"><input id="ex-name" list="lib" placeholder="Exercise name" aria-label="Exercise name"><button class="primary" id="ex-go">' + e(label) + '</button></div>';
+        panel.querySelector('#ex-go').addEventListener('click', () => run(() => go({ name: panel.querySelector('#ex-name').value })));
+        panel.querySelector('#ex-name').focus();
+      };
+      el.querySelector('#add-ex').addEventListener('click', () => askName('Add', (ref) => core.addSessionExercise(ref)));
+      el.querySelector('#switch-day').addEventListener('click', () => {
+        panel.innerHTML = '<div class="row"><select id="day-pick" aria-label="Workout Day">' + core.getWorkoutPlan().days.map((d) => '<option value="' + e(d.id) + '"' + (d.id === s.dayId ? ' selected' : '') + '>' + e(d.name) + '</option>').join('') + '</select><button class="primary" id="day-go">Switch</button></div><div class="sub">Exercises with Sets stay; the rest of this day is replaced.</div>';
+        panel.querySelector('#day-go').addEventListener('click', () => run(() => core.switchSessionDay(panel.querySelector('#day-pick').value)));
+      });
       el.querySelectorAll('.card').forEach((card) => {
         const x = s.exercises[card.dataset.ex];
+        const uns = card.querySelector('[data-unskip]');
+        if (uns) { uns.addEventListener('click', () => run(() => core.unskipSessionExercise(x.exerciseId))); return; }
+        card.querySelector('[data-swap]').addEventListener('click', () => askName('Swap', (ref) => core.swapSessionExercise(x.exerciseId, ref)));
+        const sk = card.querySelector('[data-skip]');
+        if (sk) sk.addEventListener('click', () => run(() => core.skipSessionExercise(x.exerciseId)));
         let w = x.prefill.weight, r = x.prefill.reps;
         const wv = card.querySelector('[data-wv]'), rv = card.querySelector('[data-rv]');
         card.querySelectorAll('[data-w]').forEach((b) => b.addEventListener('click', () => { w = Math.max(0, w + Number(b.dataset.w)); wv.textContent = w; }));
