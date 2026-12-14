@@ -30,6 +30,7 @@ GymLog.ui = (function () {
   }
 
   return {
+    core: () => ctx.core,
     esc, openScreen,
     onShow: (h) => hooks.push(h),
     registerTab: (tab) => tabs.push(tab),
