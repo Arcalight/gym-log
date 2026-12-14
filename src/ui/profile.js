@@ -64,9 +64,42 @@ GymLog.ui.openProfile = function () {
       '<label>Anthropic API key<input id="pkey" type="password" autocomplete="off" placeholder="' + (masked ? esc(masked) : 'Paste your key') + '"></label>' +
       '<p class="sub">Stored only on this phone. ' + (masked ? 'A key is saved; enter a new one to replace it.' : 'No key saved yet.') + '</p>' +
       '<label>Model<select id="pmodel">' + core.modelOptions().map((m) => '<option value="' + m.id + '"' + (m.id === core.getModel() ? ' selected' : '') + '>' + m.label + '</option>').join('') + '</select></label></div>' +
-      '<div class="card"><h3>Units</h3><p class="sub">Weights are in pounds (lb) only.</p></div>';
+      '<div class="card"><h3>Units</h3><p class="sub">Weights are in pounds (lb) only.</p></div>' +
+      '<div class="card"><h3>Backup</h3><div class="row"><button class="ghost" id="bexp" style="flex:1">Export data</button><button class="ghost" id="bimp" style="flex:1">Import data</button></div>' +
+      '<input id="bfile" type="file" accept="application/json,.json" style="display:none">' +
+      '<p class="sub">Saves a file you can keep in iCloud Drive. Your API key is never included.</p><p class="sub" id="bmsg"></p></div>';
     body.querySelector('#pkey').addEventListener('change', (e) => { if (e.target.value.trim()) { core.setApiKey(e.target.value); renderSettings(); } });
     body.querySelector('#pmodel').addEventListener('change', (e) => core.setModel(e.target.value));
+    wireBackup();
+  }
+
+  // Export: one JSON file, shared via the share sheet where files can be shared (iPhone: Save to Files / iCloud Drive), else downloaded.
+  // Import: pick a file; confirm first because it replaces everything (including an active Session).
+  function wireBackup() {
+    const msg = (t) => { body.querySelector('#bmsg').textContent = t; };
+    body.querySelector('#bexp').addEventListener('click', async () => {
+      const name = 'gym-log-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      const file = new File([JSON.stringify(core.exportBackup(), null, 2)], name, { type: 'application/json' });
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Gym Log backup' }); msg('Backup shared.'); return; }
+      } catch (err) { if (err && err.name === 'AbortError') return; }   // cancelled: do nothing; other errors: fall back to download
+      const url = URL.createObjectURL(file), a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      msg('Backup downloaded as ' + name + '.');
+    });
+    const input = body.querySelector('#bfile');
+    body.querySelector('#bimp').addEventListener('click', () => { input.value = ''; input.click(); });
+    input.addEventListener('change', async () => {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      if (!confirm('Import this backup? It will replace ALL your current data on this phone (Profile, Workout Plan, history and any Session in progress). This cannot be undone.')) return;
+      let text;
+      try { text = await f.text(); } catch (err) { msg('Could not read that file. Nothing was changed.'); return; }
+      const r = core.importBackup(text);
+      if (!r.ok) { msg(r.message); return; }
+      location.reload();
+    });
   }
 
   const show = (t) => {
