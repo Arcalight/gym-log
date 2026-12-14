@@ -22,6 +22,23 @@
     return found;
   }
 
+  // Added wording for chat AIs (there is no structured-output schema in a chat window). The instructions, the Profile and the
+  // schema come from assistant-prompts.js / core-assistant.js; nothing from there is reworded or duplicated here.
+  const EXAMPLE = { days: [{ name: 'Day A', exercises: [{ name: 'Goblet Squat', sets: 3, reps: 10, weight: 35 }, { name: 'Push-Up', sets: 3, reps: 8, weight: 0 }] }] };
+  const chatFormat = () => [
+    'HOW TO ANSWER',
+    'I will paste your reply straight into an app, so reply with JSON only: no greeting, no explanation, no markdown, nothing before or after the JSON.',
+    'All weights are in pounds, never kilograms (use 0 for bodyweight Exercises).',
+    'The JSON must follow this JSON Schema exactly:',
+    JSON.stringify(GymLog.assistantPrompts.planSchema),
+    '',
+    'Example reply:',
+    JSON.stringify(EXAMPLE),
+  ].join('\n');
+
+  const currentPlanLines = (plan) => plan.days.filter((d) => d.exercises.length)
+    .map((d) => d.name + ': ' + d.exercises.map((e) => e.name + ' ' + e.sets + 'x' + e.reps + ' @ ' + e.weight + ' lb').join('; '));
+
   const EMPTY = 'Nothing was pasted. Paste the whole reply from your AI, then try again.';
   const MESSAGES = {
     'no-plan': 'No plan found in what you pasted. Copy the AI\'s whole reply, including the part in curly braces { }, and paste it again.',
@@ -30,6 +47,13 @@
   const fail = (kind, message) => ({ status: 'error', kind, message: message || MESSAGES[kind] });
 
   GymLog.registerCoreModule('assistant-paste', (ctx) => ({
+    // Plain text for the clipboard: the same instructions and request as Build my plan, plus the reply format and the current plan.
+    copyMyContext(opts) {
+      const req = ctx.planRequest(opts);
+      const plan = currentPlanLines(ctx.getPlan());
+      const text = [GymLog.assistantPrompts.system, chatFormat(), req.text, plan.length ? 'My current plan (you may build on it or replace it):\n' + plan.join('\n') : null].filter(Boolean).join('\n\n');
+      return { text, includesRecentResults: req.includesRecentResults };
+    },
     pastePlan(text) {
       const s = String(text == null ? '' : text);
       if (!s.trim()) return fail('no-plan', EMPTY);

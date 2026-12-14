@@ -85,4 +85,77 @@
     core.pastePlan(withDays([{ name: 'A', exercises: [] }]));
     assertEqual(core.getPendingPlan().days.map((d) => d.name), ['Upper', 'Lower']);
   });
+
+  test('accepting a pasted plan replaces the Workout Plan, reuses ids by name, and Undo restores the old plan', () => {
+    const { core } = setup();
+    const old = core.getWorkoutPlan();
+    const oldEx = old.days[0].exercises[0];
+    const pasted = { days: [{ name: 'Mine', exercises: [{ name: oldEx.name.toUpperCase(), sets: 4, reps: 6, weight: 50 }] }] };
+    core.pastePlan('```json\n' + JSON.stringify(pasted) + '\n```');
+    core.acceptPendingPlan();
+    const now = core.getWorkoutPlan();
+    assertEqual(now.days.map((d) => d.name), ['Mine']);
+    assertEqual(now.days[0].exercises[0].id, oldEx.id);
+    assertEqual(core.getPendingPlan(), null);
+    assertTrue(core.canUndoPlanReplacement(), 'Undo is offered');
+    core.undoPlanReplacement();
+    assertEqual(core.getWorkoutPlan(), old);
+  });
+
+  test('cancelling a pasted proposal changes nothing', () => {
+    const { core } = setup();
+    const before = core.getWorkoutPlan();
+    core.pastePlan(JSON.stringify(GOOD));
+    core.cancelPendingPlan();
+    assertEqual(core.getPendingPlan(), null);
+    assertEqual(core.getWorkoutPlan(), before);
+    assertTrue(!core.canUndoPlanReplacement(), 'no Undo for a cancelled paste');
+  });
+
+  // ---- Copy my context ----
+  test('Copy my context works with no API key and carries the instructions, the Profile and the exact reply format', () => {
+    const { core } = setup();
+    core.saveProfile({ age: 52, goal: 'Get stronger', injuries: 'Left shoulder pain overhead', equipment: ['Dumbbells'] });
+    const c = core.copyMyContext({});
+    ['strength coach', 'Left shoulder pain overhead', 'Dumbbells', 'Get stronger', 'Profile:'].forEach((s) => assertTrue(c.text.indexOf(s) >= 0, 'has ' + s));
+    assertTrue(c.text.indexOf(JSON.stringify(GymLog.assistantPrompts.planSchema)) >= 0, 'the one schema, verbatim');
+    assertTrue(/JSON only/.test(c.text) && /pounds/i.test(c.text), 'JSON only, pounds');
+    assertEqual(typeof c.text, 'string');
+  });
+
+  test('the copied context contains the same request text that Build my plan sends', () => {
+    const { core } = setup();
+    core.saveProfile({ goal: 'Lose fat' });
+    const sent = core.getPlanRequestPreview({ note: 'no running' }).text;
+    assertTrue(core.copyMyContext({ note: 'no running' }).text.indexOf(sent) >= 0);
+    assertTrue(core.copyMyContext({ note: 'no running' }).text.indexOf(GymLog.assistantPrompts.system.split('\n')[0]) >= 0, 'same instructions');
+  });
+
+  test('the copied context includes recent results only when finished Sessions exist, and says which', () => {
+    const { storage, core } = setup();
+    assertEqual(core.copyMyContext({}).includesRecentResults, false);
+    assertTrue(core.copyMyContext({}).text.indexOf('Recent results') < 0);
+    storage.write('sessions', [{ id: 's1', status: 'finished', startedAt: 1, finishedAt: Date.UTC(2026, 10, 2, 12), dayId: 'd', dayName: 'Push',
+      exercises: [{ exerciseId: 'e', name: 'Bench Press', target: {}, sets: [{ weight: 100, reps: 6 }] }] }]);
+    const c = core.copyMyContext({});
+    assertEqual(c.includesRecentResults, true);
+    assertTrue(c.text.indexOf('Bench Press 100 lb x 6') >= 0);
+  });
+
+  test('the copied context includes the current plan so the AI can build on it', () => {
+    const { core } = setup();
+    core.pastePlan(JSON.stringify(GOOD));
+    core.acceptPendingPlan();
+    const t = core.copyMyContext({}).text;
+    assertTrue(t.indexOf('Upper: Bench Press 3x8 @ 95 lb; Seated Row 3x10 @ 70 lb') >= 0, t);
+    assertTrue(t.indexOf('Lower: Goblet Squat 3x10 @ 35 lb') >= 0);
+  });
+
+  test('a copied context can be answered with the reply format it asks for: the schema example validates through Paste plan', () => {
+    const { core } = setup();
+    const t = core.copyMyContext({}).text;
+    const example = t.match(/Example reply:\n([\s\S]*?)\n\n/);
+    assertTrue(!!example, 'has an example reply');
+    assertEqual(core.pastePlan(example[1]).status, 'ok');
+  });
 })();
