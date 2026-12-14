@@ -13,4 +13,68 @@
     assertEqual(byId(s, 'ex-back-squat').name, 'Back Squat');
     assertEqual(byId(s, 'ex-back-squat').target, { sets: 3, reps: 8, weight: 135 });
   });
+
+  test('swapping an Exercise that has logged Sets keeps it with its Sets and puts the new one right after', () => {
+    const core = mk();
+    core.startSession('day-push');
+    core.logSet('ex-bench-press', 135, 8);
+    core.swapSessionExercise('ex-bench-press', { exerciseId: 'ex-back-squat' });
+    const s = core.getActiveSession();
+    assertEqual(ids(s), ['ex-bench-press', 'ex-back-squat', 'ex-overhead-press', 'ex-incline-db-press', 'ex-triceps-pushdown']);
+    assertEqual(byId(s, 'ex-bench-press').sets, [{ weight: 135, reps: 8 }]);
+    assertEqual(byId(s, 'ex-back-squat').sets, []);
+    assertEqual(byId(s, 'ex-back-squat').target, { sets: 3, reps: 8, weight: 135 });
+  });
+
+  test('swapping to a typed name reuses a library Exercise case-insensitively, else adds a library entry; the plan is untouched', () => {
+    const core = mk();
+    const planBefore = JSON.stringify(core.getWorkoutPlan());
+    const libBefore = core.getExerciseLibrary();
+    core.startSession('day-push');
+    core.swapSessionExercise('ex-bench-press', { name: '  back   SQUAT ' });
+    assertEqual(core.getActiveSession().exercises[0].exerciseId, 'ex-back-squat');
+    assertEqual(core.getExerciseLibrary(), libBefore);
+    core.swapSessionExercise('ex-overhead-press', { name: 'Zercher Squat' });
+    const z = core.getActiveSession().exercises[1];
+    assertEqual(z.name, 'Zercher Squat');
+    const lib = core.getExerciseLibrary();
+    assertEqual(lib.filter((l) => l.name === 'Zercher Squat').length, 1);
+    assertEqual(lib.filter((l) => l.id !== z.exerciseId).length, libBefore.length, 'existing entries unchanged');
+    assertEqual(JSON.stringify(core.getWorkoutPlan()), planBefore);
+  });
+
+  test('a swapped-in Exercise gets pre-fill and last time from its own id', () => {
+    const storage = GymLog.createMemoryStorage();
+    const a = mk(storage);
+    a.startSession('day-legs');
+    a.logSet('ex-back-squat', 200, 5);
+    a.finishSession();
+    a.startSession('day-push');
+    a.swapSessionExercise('ex-bench-press', { exerciseId: 'ex-back-squat' });
+    const e = byId(a.getActiveSession(), 'ex-back-squat');
+    assertEqual(e.lastTime, [{ weight: 200, reps: 5 }]);
+    assertEqual(e.prefill, { weight: 200, reps: 5 });
+  });
+
+  test('swapping to an Exercise already in the Session, an unknown id, a blank name or an Exercise not in the Session is refused', () => {
+    const core = mk();
+    core.startSession('day-push');
+    const before = JSON.stringify(core.getActiveSession());
+    let n = 0;
+    [['ex-bench-press', { exerciseId: 'ex-overhead-press' }], ['ex-bench-press', { exerciseId: 'nope' }],
+      ['ex-bench-press', { name: '  ' }], ['ex-back-squat', { name: 'Dips' }]].forEach(([id, ref]) => {
+      try { core.swapSessionExercise(id, ref); } catch (e) { n++; }
+    });
+    assertEqual(n, 4);
+    assertEqual(JSON.stringify(core.getActiveSession()), before);
+  });
+
+  test('a finished Session cannot be changed', () => {
+    const core = mk();
+    core.startSession('day-push');
+    core.finishSession();
+    let threw = false;
+    try { core.swapSessionExercise('ex-bench-press', { name: 'Dips' }); } catch (e) { threw = true; }
+    assertTrue(threw);
+  });
 })();
