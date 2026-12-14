@@ -99,6 +99,18 @@
       if (grew) ctx.storage.write(LIB_KEY, lib);
       return out;
     }
+    const NOTHING_TO_UNDO = 'There is no permanent change to undo.';
+    function undoTarget(dayId) {
+      const history = ctx.storage.read(HISTORY_KEY) || [];
+      let index = -1;
+      history.forEach((h, i) => { if (!dayId || h.dayId === dayId) index = i; });
+      if (index < 0) return { entry: null };
+      const entry = history[index];
+      const now = ctx.getPlan().days.find((d) => d.id === entry.dayId);
+      if (!now) return { entry, index, problem: 'That Workout Day is no longer in your plan, so the change cannot be undone.' };
+      if (JSON.stringify(now) !== JSON.stringify(entry.applied)) return { entry, index, problem: 'This Workout Day has been changed since, so the earlier version was not put back. Nothing was changed.' };
+      return { entry, index };
+    }
     const snapshot = (e) => ({ exerciseId: e.id, name: e.name, target: { sets: e.sets, reps: e.reps, weight: e.weight }, sets: [] });
 
     return {
@@ -144,8 +156,21 @@
         return { sessionStarted: started };
       },
       // Earlier versions of a Workout Day replaced by Make permanent, oldest first: [{ dayId, replacedAt, previous, applied }].
-      // A later ticket can offer Undo by saving `previous` back if the day still equals `applied`.
       getWorkoutDayHistory: (dayId) => (ctx.storage.read(HISTORY_KEY) || []).filter((h) => h.dayId === dayId),
+      // Undo for Make permanent: the latest history entry (for dayId if given, else of any day). Offered only while that Workout Day
+      // in the plan still equals what Make permanent wrote, so a later edit is never overwritten. Never touches Sessions.
+      canUndoLastAdjustment: (dayId) => !!undoTarget(dayId).entry && !undoTarget(dayId).problem,
+      undoLastAdjustment(dayId) {
+        const t = undoTarget(dayId);
+        if (!t.entry || t.problem) return { ok: false, message: t.problem || NOTHING_TO_UNDO };
+        const plan = ctx.getPlan();
+        plan.days[plan.days.findIndex((d) => d.id === t.entry.dayId)] = ctx.copy(t.entry.previous);
+        const history = ctx.storage.read(HISTORY_KEY) || [];
+        history.splice(t.index, 1);
+        ctx.storage.write(HISTORY_KEY, history);
+        ctx.savePlan(plan);
+        return { ok: true };
+      },
       getPendingAdjustment: () => (pending ? { dayId: pending.dayId, exercises: ctx.copy(pending.exercises) } : null),
       cancelAdjustment() { pending = null; },
       getAdjustRequestPreview: (opts) => request(opts, context(opts.dayId)),
