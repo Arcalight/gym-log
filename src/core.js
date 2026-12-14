@@ -1,0 +1,30 @@
+/* Gym Log core: all domain rules live here. The only seam tests (and the UI) use.
+   createCore({ storage }) where storage = { read(key), write(key, value) } (see storage-local.js).
+   Plain script, no build step; exposes window.GymLog.createCore. */
+window.GymLog = window.GymLog || {};
+(function () {
+  const PLAN_KEY = 'workoutPlan';
+  const ex = (name, sets, reps, weight) => ({ name, sets, reps, weight });
+
+  function starterPlan() {
+    return {
+      days: [
+        { name: 'Push', exercises: [ex('Bench Press', 3, 8, 135), ex('Overhead Press', 3, 10, 75), ex('Incline DB Press', 3, 10, 50), ex('Triceps Pushdown', 3, 12, 40)] },
+        { name: 'Pull', exercises: [ex('Barbell Row', 3, 8, 115), ex('Lat Pulldown', 3, 10, 110), ex('Face Pull', 3, 15, 35), ex('Biceps Curl', 3, 12, 30)] },
+        { name: 'Legs', exercises: [ex('Back Squat', 3, 6, 185), ex('Romanian Deadlift', 3, 8, 155), ex('Leg Press', 3, 12, 270), ex('Calf Raise', 3, 15, 120)] },
+      ],
+    };
+  }
+
+  const copy = (v) => JSON.parse(JSON.stringify(v));
+
+  GymLog.createCore = function ({ storage }) {
+    if (!storage) throw new Error('createCore needs a storage adapter');
+    let plan = storage.read(PLAN_KEY);
+    if (!plan) { plan = starterPlan(); storage.write(PLAN_KEY, plan); }
+
+    return {
+      getWorkoutPlan: () => copy(plan),
+    };
+  };
+})();
