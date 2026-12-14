@@ -38,7 +38,7 @@ GymLog.ui.registerTab({
         '<div class="card"><div class="row tight"><button class="btn btn-ghost" id="back">&#8249; Plan</button></div><label class="field mt-2">Workout Day name<input id="dayname" value="' + e(d.name) + '"></label></div>' +
         d.exercises.map((x, i) =>
           '<div class="card plan-ex" data-ex="' + e(x.id) + '">' +
-          '<div class="row tight"><input class="input exname" value="' + e(x.name) + '" aria-label="Exercise name">' + moveBtns(i === 0, i === d.exercises.length - 1) + '</div>' +
+          '<div class="row tight"><input class="input exname" value="' + e(x.name) + '" aria-label="Exercise name"><button class="btn btn-ghost btn-sm" data-guide="' + e(x.name) + '" aria-label="How to do ' + e(x.name) + '">Guide</button>' + moveBtns(i === 0, i === d.exercises.length - 1) + '</div>' +
           '<div class="param-row"><div class="param"><span class="sub">Sets</span>' + nums(x, 'sets') + '</div><div class="param"><span class="sub">Reps</span>' + nums(x, 'reps') + '</div>' +
           '<div class="param"><span class="sub">Weight (lb)</span><input class="input num wt" type="number" inputmode="decimal" min="0" step="5" value="' + x.weight + '" aria-label="Weight in lb"></div></div>' +
           '<div class="row">' + (swapping === x.id

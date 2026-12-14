@@ -11,7 +11,7 @@ GymLog.ui.registerTab({
     if (sch.upNext) {
       const u = sch.upNext;
       html += '<div class="card"><div class="sub">Up next · ' + e(fmt(u.date)) + '</div><h2 class="upnext-name">' + e(u.name) + '</h2><div class="list">' +
-        u.exercises.map((x) => '<div class="list-row"><span class="grow">' + e(x.name) + '</span><span class="val">' + x.sets + ' × ' + x.reps + ' @ ' + x.weight + ' lb</span></div>').join('') +
+        u.exercises.map((x) => '<div class="list-row"><span class="grow">' + GymLog.ui.guideLink(x.name) + '</span><span class="val">' + x.sets + ' × ' + x.reps + ' @ ' + x.weight + ' lb</span></div>').join('') +
         '</div><div class="sub mt-3">' + (sch.lastSession ? 'Last Session: ' + e(sch.lastSession.dayName) + ', ' + ago(sch.lastSession.daysAgo) : 'No Sessions yet') + '</div>' +
         '<button class="btn btn-primary btn-lg btn-block mt-3" data-start="' + e(u.dayId) + '">Start ' + e(u.name) + '</button></div>';
       if (sch.comingUp.length) {

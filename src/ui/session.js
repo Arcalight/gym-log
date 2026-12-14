@@ -15,9 +15,9 @@
       const rec = core.getSessionSummary(s.id).recordSets;
       const lib = core.getExerciseLibrary();
       el.innerHTML = s.exercises.map((x, i) => x.skipped ?
-        '<div class="card skipped" data-ex="' + i + '"><div class="ex-head"><span class="t-exercise">' + e(x.name) + '</span><span class="badge">Skipped</span>' +
+        '<div class="card skipped" data-ex="' + i + '"><div class="ex-head"><span class="t-exercise">' + GymLog.ui.guideLink(x.name) + '</span><span class="badge">Skipped</span>' +
         '<button class="btn btn-ghost btn-sm" data-unskip>Undo skip</button></div></div>' :
-        '<div class="card" data-ex="' + i + '"><div class="ex-head"><span class="t-exercise">' + e(x.name) + '</span>' +
+        '<div class="card" data-ex="' + i + '"><div class="ex-head"><span class="t-exercise">' + GymLog.ui.guideLink(x.name) + '</span>' +
         '<button class="btn btn-ghost btn-sm" data-swap>Swap</button>' + (x.sets.length ? '' : '<button class="btn btn-ghost btn-sm" data-skip>Skip</button>') + '</div>' +
         '<div class="sub">Target ' + x.target.sets + ' × ' + x.target.reps + ' at ' + x.target.weight + ' lb</div>' +
         '<div class="sub">Last time: ' + (x.lastTime.length ? x.lastTime.map(fmt).join(', ') : 'none') + '</div>' +
