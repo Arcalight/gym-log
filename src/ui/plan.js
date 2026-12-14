@@ -14,7 +14,7 @@ GymLog.ui.registerTab({
 
     function drawList(plan) {
       const undo = core.canUndoPlanReplacement() ? '<div class="card"><div class="card-title">Claude replaced your plan</div><p class="sub">Not what you wanted? Undo puts your previous plan back.</p><div class="actions"><button class="btn btn-secondary" id="undoplan">Undo</button></div></div>' : '';
-      el.innerHTML = msg() + undo +
+      el.innerHTML = msg() + undo + GymLog.ui.adjustUndoCard(core) +
         '<div class="card"><div class="card-title">Build my plan with Claude</div><p class="sub">Claude uses your Profile to propose a plan. You review it before anything changes.</p><div class="actions"><button class="btn btn-primary" id="buildplan">Build my plan with Claude</button></div><div class="actions"><button class="btn btn-secondary" id="buildother">Use another AI (no key)</button></div></div>' +
         (plan.days.length ? '' : '<div class="empty"><h2>No Workout Days yet</h2><p>Name your first day below, then add Exercises to it.</p></div>') +
         plan.days.map((d, i) =>
@@ -29,6 +29,7 @@ GymLog.ui.registerTab({
       el.querySelector('#buildplan').addEventListener('click', () => GymLog.ui.openPlanBuilder({ onDone: draw }));
       el.querySelector('#buildother').addEventListener('click', () => GymLog.ui.openPlanBuilder({ start: 'copy', onDone: draw }));
       const u = el.querySelector('#undoplan');
+      GymLog.ui.bindAdjustUndo(el, core, (r) => attempt(() => { if (!r.ok) throw new Error(r.message); }));
       if (u) u.addEventListener('click', () => attempt(() => core.undoPlanReplacement()));
       el.querySelector('#addday').addEventListener('click', () => attempt(() => core.addWorkoutDay(el.querySelector('#newday').value)));
     }

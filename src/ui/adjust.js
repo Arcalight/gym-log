@@ -98,3 +98,12 @@ GymLog.ui.openAdjust = function (opts) {
   }
   draw();
 };
+
+// Undo card shown on Today and the Plan tab after "Make permanent": the card's HTML ('' when there is nothing to undo) and its one-tap handler.
+// onDone(result) runs after the tap; result.ok is false (with a message) if the Workout Day was changed in the meantime.
+GymLog.ui.adjustUndoCard = (core) => core.canUndoLastAdjustment()
+  ? '<div class="card"><div class="card-title">Claude changed a Workout Day</div><p class="sub">Not what you wanted? Undo puts the earlier version back.</p><div class="actions"><button class="btn btn-secondary" id="undoadjust">Undo</button></div></div>' : '';
+GymLog.ui.bindAdjustUndo = (el, core, onDone) => {
+  const b = el.querySelector('#undoadjust');
+  if (b) b.addEventListener('click', () => onDone(core.undoLastAdjustment()));
+};

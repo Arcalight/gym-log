@@ -7,7 +7,7 @@ GymLog.ui.registerTab({
     const sch = core.getSchedule({ now: Date.now() });
     const fmt = (iso) => { const p = iso.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); };
     const ago = (n) => (n <= 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago');
-    let html = '';
+    let html = GymLog.ui.adjustUndoCard(core);
     if (sch.upNext) {
       const u = sch.upNext;
       html += '<div class="card"><div class="sub">Up next · ' + e(fmt(u.date)) + '</div><h2 class="upnext-name">' + e(u.name) + '</h2><div class="list">' +
@@ -31,6 +31,7 @@ GymLog.ui.registerTab({
         '</div><div class="sub mt-3">Starting a different day never changes your plan.</div></div></div>';
     }
     el.innerHTML = html;
+    GymLog.ui.bindAdjustUndo(el, core, () => GymLog.ui.show('today'));
     const sheet = el.querySelector('[data-sheet]');
     const choose = el.querySelector('[data-choose]');
     if (choose) choose.addEventListener('click', () => { sheet.hidden = !sheet.hidden; choose.setAttribute('aria-expanded', String(!sheet.hidden)); });

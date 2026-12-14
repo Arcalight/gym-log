@@ -30,5 +30,8 @@ GymLog.guidePrompts = (function () {
     ? 'Write the Exercise Guide for: ' + names[0]
     : 'Write an Exercise Guide for each of these Exercises, using each name exactly as given in the "name" field:\n' + names.map((n) => '- ' + n).join('\n');
 
-  return { system, guideSchema, batchSchema, userMessage };
+  // Shown to the person wherever Exercise names go to Claude for guides (plan preview before Accept, the guide sheet while Claude writes).
+  const disclosure = 'Exercise names are sent to Claude to write how-to guides. No other personal details.';
+
+  return { system, guideSchema, batchSchema, userMessage, disclosure };
 })();

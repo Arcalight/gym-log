@@ -34,7 +34,7 @@
         '<p class="sub guide-note">Written by Claude. General guidance, not medical advice. Stop if something hurts.</p>';
     }
     function drawWorking() {
-      body.innerHTML = links() + '<div class="spinner-block" role="status"><div class="spinner"></div><div>Claude is working on this guide...</div><div class="sub">This can take a few seconds.</div></div>';
+      body.innerHTML = links() + '<div class="spinner-block" role="status"><div class="spinner"></div><div>Claude is working on this guide...</div><div class="sub">This can take a few seconds.</div><div class="sub">' + esc(GymLog.guidePrompts.disclosure) + '</div></div>';
     }
     function drawError(r) {
       body.innerHTML = GymLog.ui.errorBox(r.message) + links() +
