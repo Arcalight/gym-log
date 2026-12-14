@@ -1,9 +1,9 @@
 /* Service worker: caches the app shell so the app opens offline.
    Bump CACHE when shipping changes; add every new shell file to SHELL. */
-const CACHE = 'gymlog-shell-v3';
+const CACHE = 'gymlog-shell-v4';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'styles/app.css',
-  'src/core.js', 'src/core-profile.js', 'src/core-plan.js', 'src/core-sessions.js', 'src/core-summary.js', 'src/ui/summary.js', 'src/ui/session.js', 'src/storage-local.js',
+  'src/core.js', 'src/core-profile.js', 'src/core-plan.js', 'src/core-sessions.js', 'src/core-summary.js', 'src/core-backup.js', 'src/ui/summary.js', 'src/ui/session.js', 'src/storage-local.js',
   'src/ui/shell.js', 'src/ui/today.js', 'src/ui/plan.js', 'src/ui/calendar.js', 'src/ui/history.js', 'src/ui/profile.js', 'src/ui/main.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
