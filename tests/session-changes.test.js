@@ -142,4 +142,67 @@
     assertTrue(threw);
     assertEqual(core.getActiveSession().exercises.length, 4);
   });
+
+  test('switching the Workout Day keeps Exercises with Sets, drops unlogged ones, adds the new day and relabels the Session', () => {
+    const core = mk();
+    const planBefore = JSON.stringify(core.getWorkoutPlan());
+    const s0 = core.startSession('day-push');
+    core.logSet('ex-bench-press', 135, 8);
+    core.skipSessionExercise('ex-overhead-press');
+    core.addSessionExercise({ name: 'Dips' });
+    core.switchSessionDay('day-legs');
+    const s = core.getActiveSession();
+    assertEqual(s.id, s0.id);
+    assertEqual(s.startedAt, s0.startedAt);
+    assertEqual(s.dayId, 'day-legs');
+    assertEqual(s.dayName, 'Legs');
+    assertEqual(ids(s), ['ex-bench-press', 'ex-back-squat', 'ex-romanian-deadlift', 'ex-leg-press', 'ex-calf-raise']);
+    assertEqual(byId(s, 'ex-bench-press').sets, [{ weight: 135, reps: 8 }]);
+    assertEqual(byId(s, 'ex-back-squat').target, { sets: 3, reps: 6, weight: 185 });
+    assertEqual(JSON.stringify(core.getWorkoutPlan()), planBefore);
+  });
+
+  test('switching to a day that also holds a logged Exercise does not duplicate it', () => {
+    const core = mk();
+    core.addWorkoutDay('Mixed');
+    const mixed = core.getWorkoutPlan().days.find((d) => d.name === 'Mixed');
+    core.addExercise(mixed.id, 'Bench Press', { sets: 5, reps: 5, weight: 150 });
+    core.addExercise(mixed.id, 'Dips');
+    core.startSession('day-push');
+    core.logSet('ex-bench-press', 135, 8);
+    core.switchSessionDay(mixed.id);
+    const s = core.getActiveSession();
+    assertEqual(ids(s).length, 2);
+    assertEqual(byId(s, 'ex-bench-press').target, { sets: 3, reps: 8, weight: 135 }, 'logged Exercise keeps its own snapshot');
+    assertEqual(byId(s, 'ex-bench-press').sets.length, 1);
+  });
+
+  test('after switching day, Summary compares with the last finished Session of the new day', () => {
+    const core = mk();
+    core.startSession('day-legs');
+    core.logSet('ex-back-squat', 100, 10);
+    core.finishSession();
+    core.startSession('day-push');
+    core.logSet('ex-bench-press', 100, 10);
+    core.switchSessionDay('day-legs');
+    core.logSet('ex-back-squat', 100, 11);
+    const sum = core.finishSession();
+    assertEqual(sum.dayName, 'Legs');
+    assertEqual(sum.comparison.previousVolume, 1000);
+    assertEqual(sum.comparison.difference, 1100);
+    assertEqual(sum.exercisesDone, 2);
+  });
+
+  test('switching to an unknown day is refused and changes nothing; a finished Session cannot switch', () => {
+    const core = mk();
+    core.startSession('day-push');
+    const before = JSON.stringify(core.getActiveSession());
+    let a = false, b = false;
+    try { core.switchSessionDay('day-nope'); } catch (e) { a = true; }
+    assertTrue(a);
+    assertEqual(JSON.stringify(core.getActiveSession()), before);
+    core.finishSession();
+    try { core.switchSessionDay('day-legs'); } catch (e) { b = true; }
+    assertTrue(b);
+  });
 })();

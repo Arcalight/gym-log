@@ -85,6 +85,23 @@
         });
         keepLibrary(r);
       },
+      // Moves the Session to another Workout Day: Exercises with logged Sets stay (in place, with their snapshots),
+      // every other Exercise of the old day (unlogged, skipped, swapped or added) is dropped, and the new day's
+      // Exercises not already kept are appended with the plan Targets. The Session's day label becomes the new day,
+      // so Summary compares it with earlier finished Sessions of the new day.
+      switchSessionDay(dayId) {
+        const day = ctx.getPlan().days.find((d) => d.id === dayId);
+        if (!day) throw new Error('Unknown Workout Day');
+        change((session) => {
+          const kept = session.exercises.filter((x) => x.sets.length);
+          day.exercises.forEach((x) => {
+            if (!kept.some((k) => k.exerciseId === x.id)) kept.push(fresh(x.id, x.name, { sets: x.sets, reps: x.reps, weight: x.weight }));
+          });
+          session.exercises = kept;
+          session.dayId = day.id;
+          session.dayName = day.name;
+        });
+      },
       // Skip needs no Sets (a skipped Exercise has none); undo with unskipSessionExercise.
       skipSessionExercise(exerciseId) {
         change((session) => {
