@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gym Log</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gym Log">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f2f2f7">
+<link rel="stylesheet" href="styles/app.css">
+</head>
+<body>
+<div id="app">
+  <div id="banner" class="banner" hidden></div>
+  <header class="top"><h1 id="title"></h1><button id="me" class="me" aria-label="Profile and Settings">&#128100;</button></header>
+  <main id="screen" class="scroll"></main>
+  <nav class="tabs" id="tabs"></nav>
+</div>
+<!-- Core and adapters -->
+<script src="src/core.js"></script>
+<script src="src/storage-local.js"></script>
+<!-- One file per tab: each registers itself with GymLog.ui.registerTab. Add new tab/sheet files here. -->
+<script src="src/ui/shell.js"></script>
+<script src="src/ui/today.js"></script>
+<script src="src/ui/plan.js"></script>
+<script src="src/ui/calendar.js"></script>
+<script src="src/ui/history.js"></script>
+<script src="src/ui/profile.js"></script>
+<script src="src/ui/main.js"></script>
+</body>
+</html>

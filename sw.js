@@ -1,0 +1,21 @@
+/* Service worker: caches the app shell so the app opens offline.
+   Bump CACHE when shipping changes; add every new shell file to SHELL. */
+const CACHE = 'gymlog-shell-v1';
+const SHELL = [
+  './', 'index.html', 'manifest.webmanifest', 'styles/app.css',
+  'src/core.js', 'src/storage-local.js',
+  'src/ui/shell.js', 'src/ui/today.js', 'src/ui/plan.js', 'src/ui/calendar.js', 'src/ui/history.js', 'src/ui/profile.js', 'src/ui/main.js',
+  'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+// Cache first, fall back to network. User data lives in localStorage, untouched by cache updates.
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request)));
+});
