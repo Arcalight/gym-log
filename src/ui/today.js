@@ -1,5 +1,5 @@
 GymLog.ui.registerTab({
-  id: 'today', label: 'Today', icon: '&#127947;', title: 'Today',
+  id: 'today', label: 'Today', icon: GymLog.ui.icons.today, title: 'Today',
   render(el, { core }) {
     const e = GymLog.ui.esc;
     const active = core.getActiveSession();
@@ -10,28 +10,28 @@ GymLog.ui.registerTab({
     let html = '';
     if (sch.upNext) {
       const u = sch.upNext;
-      html += '<div class="card"><div class="sub">Up next &middot; ' + e(fmt(u.date)) + '</div><h2 style="margin:4px 0 8px">' + e(u.name) + '</h2>' +
-        u.exercises.map((x) => '<div class="row"><span>' + e(x.name) + '</span><span class="sub" style="margin-left:auto">' + x.sets + ' x ' + x.reps + ' @ ' + x.weight + ' lb</span></div>').join('') +
-        '<div class="sub" style="margin-top:8px">' + (sch.lastSession ? 'Last Session: ' + e(sch.lastSession.dayName) + ', ' + ago(sch.lastSession.daysAgo) : 'No Sessions yet') + '</div>' +
-        '<button class="primary" style="width:100%;font-size:18px;padding:16px;margin-top:10px" data-start="' + e(u.dayId) + '">Start ' + e(u.name) + '</button></div>';
+      html += '<div class="card"><div class="sub">Up next · ' + e(fmt(u.date)) + '</div><h2 class="upnext-name">' + e(u.name) + '</h2><div class="list">' +
+        u.exercises.map((x) => '<div class="list-row"><span class="grow">' + e(x.name) + '</span><span class="val">' + x.sets + ' × ' + x.reps + ' @ ' + x.weight + ' lb</span></div>').join('') +
+        '</div><div class="sub mt-3">' + (sch.lastSession ? 'Last Session: ' + e(sch.lastSession.dayName) + ', ' + ago(sch.lastSession.daysAgo) : 'No Sessions yet') + '</div>' +
+        '<button class="btn btn-primary btn-lg btn-block mt-3" data-start="' + e(u.dayId) + '">Start ' + e(u.name) + '</button></div>';
       if (sch.comingUp.length) {
-        html += '<div class="card"><b>Coming up</b>' + sch.comingUp.map((c) =>
-          '<div class="row"><span>' + e(c.name) + '</span><span class="sub" style="margin-left:auto">' + e(fmt(c.date)) + '</span></div>').join('') +
-          '<div class="sub" style="margin-top:8px">A forecast, not a commitment.</div></div>';
+        html += '<div class="card"><div class="card-title">Coming up</div><div class="list">' + sch.comingUp.map((c) =>
+          '<div class="list-row"><span class="grow">' + e(c.name) + '</span><span class="val">' + e(fmt(c.date)) + '</span></div>').join('') +
+          '</div><div class="sub mt-3">A forecast, not a commitment.</div></div>';
       }
     } else {
-      html += '<div class="card sub">No Workout Days yet. Add some in the Plan tab.</div>';
+      html += '<div class="empty card"><h2>No Workout Days yet</h2><p>Add some in the Plan tab to get started.</p></div>';
     }
     const days = core.getWorkoutPlan().days;
     if (days.length) {
-      html += '<div class="card"><button data-choose style="width:100%">Choose another day</button><div data-sheet hidden>' +
-        days.map((d) => '<div class="row"><span>' + e(d.name) + '</span><button class="primary" style="margin-left:auto" data-start="' + e(d.id) + '">Start</button></div>').join('') +
-        '<div class="sub" style="margin-top:8px">Starting a different day never changes your plan.</div></div></div>';
+      html += '<div class="card"><button class="btn btn-secondary btn-block" data-choose aria-expanded="false">Choose another day</button><div data-sheet hidden><div class="list mt-3">' +
+        days.map((d) => '<div class="list-row"><span class="grow t-label">' + e(d.name) + '</span><button class="btn btn-secondary btn-sm" data-start="' + e(d.id) + '">Start</button></div>').join('') +
+        '</div><div class="sub mt-3">Starting a different day never changes your plan.</div></div></div>';
     }
     el.innerHTML = html;
     const sheet = el.querySelector('[data-sheet]');
     const choose = el.querySelector('[data-choose]');
-    if (choose) choose.addEventListener('click', () => { sheet.hidden = !sheet.hidden; });
+    if (choose) choose.addEventListener('click', () => { sheet.hidden = !sheet.hidden; choose.setAttribute('aria-expanded', String(!sheet.hidden)); });
     el.querySelectorAll('[data-start]').forEach((b) => b.addEventListener('click', () => {
       core.startSession(b.dataset.start);
       GymLog.ui.openSession();

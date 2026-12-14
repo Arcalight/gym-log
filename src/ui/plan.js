@@ -1,6 +1,6 @@
 /* Plan tab: list of Workout Days; tap one to edit its Exercises. All rules live in the core. */
 GymLog.ui.registerTab({
-  id: 'plan', label: 'Plan', icon: '&#128203;', title: 'Plan',
+  id: 'plan', label: 'Plan', icon: GymLog.ui.icons.plan, title: 'Plan',
   render(el, { core }) {
     const e = GymLog.ui.esc;
     let openDayId = null, swapping = null, message = '';
@@ -8,16 +8,18 @@ GymLog.ui.registerTab({
     const attempt = (fn) => { try { fn(); message = ''; } catch (err) { message = err.message; } draw(); };
     const onAll = (sel, ev, fn) => el.querySelectorAll(sel).forEach((n) => n.addEventListener(ev, () => fn(n)));
     const libraryList = () => '<datalist id="exlib">' + core.getExerciseLibrary().map((x) => '<option value="' + e(x.name) + '">').join('') + '</datalist>';
-    const msg = () => message ? '<div class="card sub plan-msg" style="color:#c00">' + e(message) + '</div>' : '';
+    const msg = () => message ? '<div class="inline-error plan-msg" role="alert">' + e(message) + '</div>' : '';
+    const moveBtns = (first, last) => '<button class="btn btn-icon up" ' + (first ? 'disabled' : '') + ' aria-label="Move up">&#9650;</button>' +
+      '<button class="btn btn-icon down" ' + (last ? 'disabled' : '') + ' aria-label="Move down">&#9660;</button>';
 
     function drawList(plan) {
-      el.innerHTML = msg() + plan.days.map((d, i) =>
+      el.innerHTML = msg() + (plan.days.length ? '' : '<div class="empty"><h2>No Workout Days yet</h2><p>Name your first day below, then add Exercises to it.</p></div>') +
+        plan.days.map((d, i) =>
         '<div class="card plan-day" data-day="' + e(d.id) + '">' +
-        '<div class="row"><b class="open" style="flex:1;cursor:pointer">' + e(d.name) + '</b>' +
-        '<button class="up" ' + (i === 0 ? 'disabled' : '') + ' aria-label="Move up">&#9650;</button>' +
-        '<button class="down" ' + (i === plan.days.length - 1 ? 'disabled' : '') + ' aria-label="Move down">&#9660;</button></div>' +
-        '<div class="sub open" style="cursor:pointer">' + d.exercises.length + ' exercises: ' + e(d.exercises.map((x) => x.name).join(', ') || 'none yet') + '</div></div>').join('') +
-        '<div class="card"><div class="row"><input id="newday" placeholder="New Workout Day name" style="flex:1"><button id="addday">Add</button></div></div>';
+        '<div class="ex-head"><button class="open plan-open grow"><span class="t-exercise">' + e(d.name) + '</span>' +
+        '<span class="sub plan-sub">' + d.exercises.length + (d.exercises.length === 1 ? ' exercise: ' : ' exercises: ') + e(d.exercises.map((x) => x.name).join(', ') || 'none yet') + '</span></button>' +
+        moveBtns(i === 0, i === plan.days.length - 1) + '</div></div>').join('') +
+        '<div class="card"><div class="card-title">New Workout Day</div><div class="row"><input class="input" id="newday" placeholder="Name, e.g. Pull Day" aria-label="New Workout Day name"><button class="btn btn-primary" id="addday">Add</button></div></div>';
       onAll('.plan-day .open', 'click', (n) => { openDayId = n.closest('.plan-day').dataset.day; draw(); });
       onAll('.plan-day .up', 'click', (n) => { const i = plan.days.findIndex((d) => d.id === n.closest('.plan-day').dataset.day); attempt(() => core.moveWorkoutDay(plan.days[i].id, i - 1)); });
       onAll('.plan-day .down', 'click', (n) => { const i = plan.days.findIndex((d) => d.id === n.closest('.plan-day').dataset.day); attempt(() => core.moveWorkoutDay(plan.days[i].id, i + 1)); });
@@ -25,20 +27,19 @@ GymLog.ui.registerTab({
     }
 
     function drawDay(plan, d) {
-      const nums = (x, k) => '<button class="step" data-ex="' + e(x.id) + '" data-k="' + k + '" data-by="-1">-</button><span>' + x[k] + '</span><button class="step" data-ex="' + e(x.id) + '" data-k="' + k + '" data-by="1">+</button>';
+      const nums = (x, k) => '<div class="stepper compact"><button class="step" data-ex="' + e(x.id) + '" data-k="' + k + '" data-by="-1" aria-label="Fewer ' + k + '">−</button><output>' + x[k] + '</output><button class="step" data-ex="' + e(x.id) + '" data-k="' + k + '" data-by="1" aria-label="More ' + k + '">+</button></div>';
       el.innerHTML = msg() + libraryList() +
-        '<div class="card"><div class="row"><button id="back">&#8249; Plan</button><input id="dayname" value="' + e(d.name) + '" style="flex:1" aria-label="Workout Day name"></div></div>' +
+        '<div class="card"><div class="row tight"><button class="btn btn-ghost" id="back">&#8249; Plan</button></div><label class="field mt-2">Workout Day name<input id="dayname" value="' + e(d.name) + '"></label></div>' +
         d.exercises.map((x, i) =>
           '<div class="card plan-ex" data-ex="' + e(x.id) + '">' +
-          '<div class="row"><input class="exname" value="' + e(x.name) + '" style="flex:1" aria-label="Exercise name">' +
-          '<button class="up" ' + (i === 0 ? 'disabled' : '') + '>&#9650;</button><button class="down" ' + (i === d.exercises.length - 1 ? 'disabled' : '') + '>&#9660;</button></div>' +
-          '<div class="row"><span class="sub">Sets</span>' + nums(x, 'sets') + '<span class="sub">Reps</span>' + nums(x, 'reps') +
-          '<span class="sub">lb</span><input class="wt" type="number" min="0" step="5" value="' + x.weight + '" style="width:64px"></div>' +
+          '<div class="row tight"><input class="input exname" value="' + e(x.name) + '" aria-label="Exercise name">' + moveBtns(i === 0, i === d.exercises.length - 1) + '</div>' +
+          '<div class="param-row"><div class="param"><span class="sub">Sets</span>' + nums(x, 'sets') + '</div><div class="param"><span class="sub">Reps</span>' + nums(x, 'reps') + '</div>' +
+          '<div class="param"><span class="sub">Weight (lb)</span><input class="input num wt" type="number" inputmode="decimal" min="0" step="5" value="' + x.weight + '" aria-label="Weight in lb"></div></div>' +
           '<div class="row">' + (swapping === x.id
-            ? '<input class="swapname" list="exlib" placeholder="Replace with..." style="flex:1"><button class="doswap">Swap</button>'
-            : '<button class="swap">Swap</button><button class="remove">Remove</button>') + '</div></div>').join('') +
-        '<div class="card"><div class="row"><input id="newex" list="exlib" placeholder="Add Exercise" style="flex:1"><button id="addex">Add</button></div></div>' +
-        '<div class="card"><button id="delday">Delete this Workout Day</button></div>';
+            ? '<input class="input swapname" list="exlib" placeholder="Replace with..." aria-label="Replacement Exercise"><button class="btn btn-primary doswap">Swap</button>'
+            : '<button class="btn btn-secondary swap">Swap</button><button class="btn btn-danger remove">Remove</button>') + '</div></div>').join('') +
+        '<div class="card"><div class="card-title">Add Exercise</div><div class="row"><input class="input" id="newex" list="exlib" placeholder="Exercise name" aria-label="New Exercise name"><button class="btn btn-primary" id="addex">Add</button></div></div>' +
+        '<button class="btn btn-danger btn-block" id="delday">Delete this Workout Day</button>';
       const exId = (n) => n.closest('.plan-ex').dataset.ex;
       el.querySelector('#back').addEventListener('click', () => { openDayId = null; swapping = null; draw(); });
       el.querySelector('#dayname').addEventListener('change', (ev) => attempt(() => core.renameWorkoutDay(d.id, ev.target.value)));

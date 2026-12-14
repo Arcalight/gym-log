@@ -6,6 +6,17 @@ GymLog.ui = (function () {
   let ctx = null, current = null;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  // Line icons (24px grid, 2px round stroke, currentColor). Tabs pass one of these as their `icon`.
+  const svg = (inner) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+  const icons = {
+    today: svg('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>'),
+    plan: svg('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".6"/><circle cx="4.5" cy="12" r=".6"/><circle cx="4.5" cy="18" r=".6"/>'),
+    calendar: svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+    history: svg('<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>'),
+    person: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'),
+  };
+  document.getElementById('me').innerHTML = icons.person;
+
   const hooks = []; // called after every screen change (e.g. the in-progress banner)
   const runHooks = () => hooks.forEach((h) => h(ctx));
 
@@ -31,7 +42,7 @@ GymLog.ui = (function () {
 
   return {
     core: () => ctx.core,
-    esc, openScreen,
+    esc, openScreen, icons,
     onShow: (h) => hooks.push(h),
     registerTab: (tab) => tabs.push(tab),
     start(context) {
@@ -40,7 +51,7 @@ GymLog.ui = (function () {
       tabs.forEach((t) => {
         const b = document.createElement('button');
         b.dataset.tab = t.id;
-        b.innerHTML = '<i>' + t.icon + '</i>' + esc(t.label);
+        b.innerHTML = t.icon + '<span>' + esc(t.label) + '</span>';
         b.addEventListener('click', () => show(t.id));
         bar.appendChild(b);
       });

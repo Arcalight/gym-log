@@ -1,6 +1,6 @@
 /* Service worker: caches the app shell so the app opens offline.
    Bump CACHE when shipping changes; add every new shell file to SHELL. */
-const CACHE = 'gymlog-shell-v5';
+const CACHE = 'gymlog-shell-v6';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'styles/app.css',
   'src/core.js', 'src/core-profile.js', 'src/core-plan.js', 'src/core-sessions.js', 'src/core-summary.js', 'src/core-backup.js', 'src/core-schedule.js', 'src/core-session-changes.js', 'src/ui/summary.js', 'src/ui/session.js', 'src/storage-local.js',
