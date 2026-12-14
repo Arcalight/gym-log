@@ -131,10 +131,12 @@
         if (!entry) throw new Error('no such Exercise');
         const n = cleanName(name, 'Exercise');
         if (lib.some((l) => l.id !== exerciseId && same(l.name, n))) throw new Error('another Exercise is already called ' + n);
+        const oldName = entry.name;
         entry.name = n;
         for (const d of plan.days) for (const x of d.exercises) if (x.id === exerciseId) x.name = n;
         ctx.storage.write(LIB_KEY, lib);
         ctx.savePlan(plan);
+        ctx.onExerciseRenamed.forEach((fn) => fn(oldName, n));
       },
     };
   });

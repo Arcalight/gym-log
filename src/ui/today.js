@@ -10,10 +10,13 @@ GymLog.ui.registerTab({
     let html = GymLog.ui.adjustUndoCard(core);
     if (sch.upNext) {
       const u = sch.upNext;
-      html += '<div class="card"><div class="sub">Up next · ' + e(fmt(u.date)) + '</div><h2 class="upnext-name">' + e(u.name) + '</h2><div class="list">' +
-        u.exercises.map((x) => '<div class="list-row"><span class="grow">' + GymLog.ui.guideLink(x.name) + '</span><span class="val">' + x.sets + ' × ' + x.reps + ' @ ' + x.weight + ' lb</span></div>').join('') +
+      const held = core.getTodayVersion(u.dayId); // "Use for today only": revised Exercises, held until Start or Back to normal plan
+      html += '<div class="card"><div class="sub">Up next · ' + e(fmt(u.date)) + '</div><h2 class="upnext-name">' + e(u.name) + '</h2>' +
+        (held ? '<div class="chips"><span class="chip good">Adjusted for today</span></div>' : '') + '<div class="list">' +
+        (held ? held.exercises : u.exercises).map((x) => '<div class="list-row"><span class="grow">' + GymLog.ui.guideLink(x.name) + '</span><span class="val">' + x.sets + ' × ' + x.reps + ' @ ' + x.weight + ' lb</span></div>').join('') +
         '</div><div class="sub mt-3">' + (sch.lastSession ? 'Last Session: ' + e(sch.lastSession.dayName) + ', ' + ago(sch.lastSession.daysAgo) : 'No Sessions yet') + '</div>' +
         '<button class="btn btn-primary btn-lg btn-block mt-3" data-start="' + e(u.dayId) + '">Start ' + e(u.name) + '</button>' +
+        (held ? '<button class="btn btn-ghost btn-block mt-3" data-normal>Back to normal plan</button>' : '') +
         '<button class="btn btn-secondary btn-block mt-3" data-adjust="' + e(u.dayId) + '">Adjust with Claude</button></div>';
       if (sch.comingUp.length) {
         const up = sch.comingUp.slice(0, 3); // UI cap; the full forecast is on the Calendar tab
@@ -35,6 +38,8 @@ GymLog.ui.registerTab({
     const sheet = el.querySelector('[data-sheet]');
     const choose = el.querySelector('[data-choose]');
     if (choose) choose.addEventListener('click', () => { sheet.hidden = !sheet.hidden; choose.setAttribute('aria-expanded', String(!sheet.hidden)); });
+    const normal = el.querySelector('[data-normal]');
+    if (normal) normal.addEventListener('click', () => { core.clearTodayVersion(); GymLog.ui.show('today'); });
     el.querySelectorAll('[data-adjust]').forEach((b) => b.addEventListener('click', () => GymLog.ui.openAdjust({ dayId: b.dataset.adjust })));
     el.querySelectorAll('[data-start]').forEach((b) => b.addEventListener('click', () => {
       core.startSession(b.dataset.start);

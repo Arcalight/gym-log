@@ -208,4 +208,43 @@
     file.data.exerciseGuides = [1];
     assertEqual(GymLog.createCore({ storage: GymLog.createMemoryStorage() }).importBackup(file).ok, false);
   });
+
+  // Renaming an Exercise keeps its Claude-written guide (guides are keyed by name).
+  const DAY = 'day-push';
+  const other = Object.assign({}, GOOD, { equipment: 'A different guide.' });
+  const withCustom = async (reply) => {
+    const t = setup(reply);
+    const added = t.core.addExercise(DAY, 'Zottman Curl');
+    await t.core.fetchExerciseGuide('Zottman Curl');
+    t.calls = t.assistant.calls.length;
+    return Object.assign(t, { id: added.id });
+  };
+
+  test('renaming an Exercise copies its stored guide to the new name and keeps the old one', async () => {
+    const t = await withCustom(GOOD);
+    t.core.renameExercise(t.id, 'Rotating Curl');
+    assertEqual(t.core.getExerciseGuide('Rotating Curl').equipment, GOOD.equipment);
+    assertEqual(t.core.getExerciseGuide('Rotating Curl').source, 'claude');
+    assertEqual(t.core.getExerciseGuide('zottman curl').source, 'claude');
+    assertEqual(t.assistant.calls.length, t.calls, 'no Claude call is made');
+  });
+
+  test('renaming onto a name that already has a guide keeps the target\'s guide', async () => {
+    const t = await withCustom((req) => (/Rotating/.test(req.user) ? other : GOOD));
+    await t.core.fetchExerciseGuide('Rotating Curl');
+    t.core.renameExercise(t.id, 'rotating  curl');
+    assertEqual(t.core.getExerciseGuide('Rotating Curl').equipment, 'A different guide.');
+  });
+
+  test('renaming an Exercise that has no stored guide leaves the new name without one, and asks nothing', () => {
+    const t = setup(GOOD);
+    const added = t.core.addExercise(DAY, 'Zottman Curl');
+    t.core.renameExercise(added.id, 'Rotating Curl');
+    assertEqual(t.core.getExerciseGuide('Rotating Curl'), null);
+    const bench = t.core.getWorkoutPlan().days[0].exercises[0];
+    t.core.renameExercise(bench.id, 'Flat Bench');
+    assertEqual(t.core.getExerciseGuide('Flat Bench'), null, 'built-in guides are not copied');
+    assertEqual(t.core.getExerciseGuide('Bench Press').source, 'built-in');
+    assertEqual(t.assistant.calls.length, 0);
+  });
 })();

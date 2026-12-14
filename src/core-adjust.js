@@ -6,7 +6,7 @@
   const LIMITS = { exercises: 12, sets: 10, reps: 100, weightLb: 1500, nameLength: 60 };
   const name = (v) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '');
   const whole = (v, max) => Number.isInteger(v) && v >= 1 && v <= max;
-  const RECENT_SESSIONS = 5, SESSIONS_KEY = 'sessions', LIB_KEY = 'exerciseLibrary', HISTORY_KEY = 'workoutDayHistory';
+  const RECENT_SESSIONS = 5, SESSIONS_KEY = 'sessions', LIB_KEY = 'exerciseLibrary', HISTORY_KEY = 'workoutDayHistory', HELD_KEY = 'todayVersion';
   const MESSAGES = {
     'no-key': 'Add your Anthropic API key in Settings (the person icon, top right) to adjust a Workout Day with Claude.',
     auth: 'Claude did not accept your API key. Check it in Settings (the person icon, top right): it may be mistyped, revoked, or out of credit.',
@@ -51,7 +51,8 @@
   GymLog.registerCoreModule('adjust', (ctx) => {
     const P = () => GymLog.assistantPromptsAdjust;
     let pending = null;
-    ctx.onDataReplaced.push(() => { pending = null; });
+    ctx.onDataReplaced.push(() => { pending = null; ctx.storage.write(HELD_KEY, null); });
+    const dateKey = (ms) => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
     // The Exercises being adjusted: the active Session's (if any) else the Workout Day's.
     function context(dayId) {
@@ -114,12 +115,12 @@
     const snapshot = (e) => ({ exerciseId: e.id, name: e.name, target: { sets: e.sets, reps: e.reps, weight: e.weight }, sets: [] });
 
     return {
-      // mode 'today': only today. Before a Session exists it starts one from the proposal (the plan is not touched); during a Session
+      // mode 'today': only today. Before a Session exists it holds the proposal as today's version of the day (no Session starts; the plan is not touched); during a Session
       //   it changes that Session only: Exercises with logged Sets stay (and take the proposal's Target if it lists them), every other
       //   Exercise is replaced by the proposal's, appended after the kept ones (the same rule as switching day mid-Session).
       // mode 'permanent': rewrites that Workout Day in the plan (same day id and name, library ids by name) and, if a Session is active,
       //   applies it to the Session too. The day as it was is appended to the Workout Day history first, so nothing is lost.
-      // Returns { sessionStarted }.
+      // Returns { sessionStarted: false, heldForToday? }.
       applyAdjustment(opts) {
         if (!pending) throw new Error('There is no proposed adjustment to apply');
         const mode = opts && opts.mode;
@@ -138,7 +139,7 @@
           ctx.storage.write(HISTORY_KEY, history);
           ctx.savePlan(plan);
         }
-        let started = false;
+        let held = false;
         if (session) {
           const kept = session.exercises.filter((e) => e.sets.length);
           next.forEach((e) => {
@@ -148,13 +149,21 @@
           session.exercises = kept;
           ctx.storage.write(SESSIONS_KEY, list);
         } else if (mode === 'today') {
-          list.push({ id: ctx.newId('session'), status: 'active', startedAt: Date.now(), dayId: day.id, dayName: day.name, exercises: next.map(snapshot) });
-          ctx.storage.write(SESSIONS_KEY, list);
-          started = true;
+          // No Session: hold the revised day for today; Start (core-sessions.js) uses it once. Not in the backup.
+          ctx.storage.write(HELD_KEY, { dayId: day.id, date: dateKey(Date.now()), exercises: next });
+          held = true;
         }
         pending = null;
-        return { sessionStarted: started };
+        return held ? { sessionStarted: false, heldForToday: true } : { sessionStarted: false };
       },
+      // Today's version of a Workout Day ({ dayId, exercises: [{ id, name, sets, reps, weight }] }), or null if none was held today.
+      getTodayVersion(dayId, opts) {
+        const h = ctx.storage.read(HELD_KEY);
+        const now = opts && opts.now !== undefined ? opts.now : Date.now();
+        if (!h || h.dayId !== dayId || h.date !== dateKey(now) || !ctx.getPlan().days.some((d) => d.id === dayId)) return null;
+        return { dayId: h.dayId, exercises: ctx.copy(h.exercises) };
+      },
+      clearTodayVersion() { ctx.storage.write(HELD_KEY, null); },
       // Earlier versions of a Workout Day replaced by Make permanent, oldest first: [{ dayId, replacedAt, previous, applied }].
       getWorkoutDayHistory: (dayId) => (ctx.storage.read(HISTORY_KEY) || []).filter((h) => h.dayId === dayId),
       // Undo for Make permanent: the latest history entry (for dayId if given, else of any day). Offered only while that Workout Day

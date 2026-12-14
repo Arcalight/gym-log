@@ -6,7 +6,8 @@
    Exercises are referenced by id and also snapshotted (name, Target) so history survives renames and plan edits.
    At most one Session has status 'active'. Every change is written to storage immediately. */
 (function () {
-  const KEY = 'sessions';
+  const KEY = 'sessions', HELD_KEY = 'todayVersion'; // HELD_KEY is written by core-adjust.js ("Use for today only" with no Session)
+  const dateKey = (ms) => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
   GymLog.registerCoreModule('sessions', (ctx) => {
     const load = () => ctx.storage.read(KEY) || [];
@@ -56,9 +57,13 @@
         if (activeOf(list)) throw new Error('A Session is already active');
         const day = ctx.getPlan().days.find((d) => d.id === dayId);
         if (!day) throw new Error('Unknown Workout Day');
+        // A one-time "today's version" of this Workout Day (made today) replaces the plan's Exercises, once.
+        const held = ctx.storage.read(HELD_KEY);
+        const useHeld = !!held && held.dayId === day.id && held.date === dateKey(Date.now());
+        if (held && (useHeld || held.dayId === day.id)) ctx.storage.write(HELD_KEY, null);
         const session = {
           id: ctx.newId('session'), status: 'active', startedAt: Date.now(), dayId: day.id, dayName: day.name,
-          exercises: day.exercises.map((e) => ({
+          exercises: (useHeld ? held.exercises : day.exercises).map((e) => ({
             exerciseId: e.id, name: e.name, target: { sets: e.sets, reps: e.reps, weight: e.weight }, sets: [],
           })),
         };

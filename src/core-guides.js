@@ -1,8 +1,8 @@
 /* Core module: Exercise Guides (what the equipment looks like, setup, steps, common mistakes, an easier option).
    Sources, in order: guides Claude wrote that this phone stored (key 'exerciseGuides', in the backup), then the built-in
    guides in guide-seeds.js (starter plan Exercises: no key or network needed). Anything else is written by Claude on first open
-   and kept. Guides are keyed by the NORMALIZED Exercise name (lower case, spaces collapsed), NOT the Exercise id, so a
-   renamed Exercise gets a fresh guide under its new name (the old one stays, harmless) and the same name shares one guide.
+   and kept. Guides are keyed by the NORMALIZED Exercise name (lower case, spaces collapsed), NOT the Exercise id, so the
+   same name shares one guide. Renaming an Exercise copies its stored guide to the new name (ctx.onExerciseRenamed); the old one stays.
    The reply from Claude is validated here BEFORE it is shown or stored. The adapter is the same injected one as core-assistant.js:
      assistant.complete({ apiKey, model, system, user, schema }) -> Promise<string> (a JSON document), rejecting with an Error whose `kind` is one of
      'auth' 'rate-limit' 'server' 'network' 'refused' 'cut-off' 'bad-response'. */
@@ -49,6 +49,11 @@
     const seeds = {};
     (GymLog.guideSeeds || []).forEach((g) => { seeds[norm(g.name)] = g; });
     const stored = () => ctx.storage.read(GUIDES_KEY) || {};
+    // A renamed Exercise keeps its Claude-written guide: copy it to the new name unless that name already has one. The old one stays.
+    ctx.onExerciseRenamed.push((oldName, newName) => {
+      const all = stored(), from = all[norm(oldName)];
+      if (from && !all[norm(newName)]) { all[norm(newName)] = from; ctx.storage.write(GUIDES_KEY, all); }
+    });
 
     function find(name) {
       const k = norm(name);

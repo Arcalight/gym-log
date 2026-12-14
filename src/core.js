@@ -40,6 +40,8 @@ window.GymLog = window.GymLog || {};
       storage, assistant, copy, newId,
       // Modules that hold in-memory proposals push a function here; importBackup calls them all so nothing stale outlives an import.
       onDataReplaced: [],
+      // Functions (oldName, newName) that core-plan calls after an Exercise is renamed (e.g. guides follow the new name).
+      onExerciseRenamed: [],
       getPlan: () => copy(plan),
       savePlan: (next) => { plan = copy(next); storage.write(PLAN_KEY, plan); },
     };

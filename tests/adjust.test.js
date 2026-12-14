@@ -56,22 +56,74 @@
 
   const names = (list) => list.map((e) => e.name);
 
-  test('Use for today only, before a Session exists: starts a Session from the proposal and leaves the Workout Plan untouched', async () => {
+  test('Use for today only, before a Session exists: no Session starts; the revised day is held as today\'s version and the Workout Plan is untouched', async () => {
     const { core } = setup(LIGHT);
     const before = core.getWorkoutPlan();
     const bench = PUSH(core).exercises[0];
     await core.proposeAdjustment({ dayId: PUSH(core).id });
     const r = core.applyAdjustment({ mode: 'today' });
-    assertEqual(r, { sessionStarted: true });
-    const s = core.getActiveSession();
-    assertEqual([s.dayId, s.dayName], [PUSH(core).id, 'Push']);
-    assertEqual(names(s.exercises), ['Bench Press', 'Incline DB Press', 'Cable Fly']);
-    assertEqual(s.exercises[0].exerciseId, bench.id, 'a name in the library keeps its id, so Last time still works');
-    assertEqual(s.exercises[0].target, { sets: 3, reps: 8, weight: 115 });
-    assertEqual(s.exercises[0].sets, []);
-    assertTrue(core.getExerciseLibrary().some((l) => l.name === 'Cable Fly' && l.id === s.exercises[2].exerciseId), 'a new Exercise joins the library');
+    assertEqual(r, { sessionStarted: false, heldForToday: true });
+    assertEqual(core.getActiveSession(), null);
+    const held = core.getTodayVersion(PUSH(core).id);
+    assertEqual(names(held.exercises), ['Bench Press', 'Incline DB Press', 'Cable Fly']);
+    assertEqual(held.exercises[0].id, bench.id, 'a name in the library keeps its id, so Last time still works');
+    assertEqual([held.exercises[0].sets, held.exercises[0].reps, held.exercises[0].weight], [3, 8, 115]);
+    assertEqual(core.getTodayVersion('day-pull'), null);
+    assertTrue(core.getExerciseLibrary().some((l) => l.name === 'Cable Fly' && l.id === held.exercises[2].id), 'a new Exercise joins the library');
     assertEqual(core.getWorkoutPlan(), before);
     assertEqual(core.getPendingAdjustment(), null);
+  });
+
+  test('starting that Workout Day then starts a Session from the held version, and the held version is cleared', async () => {
+    const { core } = setup(LIGHT);
+    const bench = PUSH(core).exercises[0];
+    await core.proposeAdjustment({ dayId: PUSH(core).id });
+    core.applyAdjustment({ mode: 'today' });
+    const s = core.startSession(PUSH(core).id);
+    assertEqual([s.dayId, s.dayName], [PUSH(core).id, 'Push']);
+    assertEqual(names(s.exercises), ['Bench Press', 'Incline DB Press', 'Cable Fly']);
+    assertEqual(s.exercises[0].exerciseId, bench.id);
+    assertEqual(s.exercises[0].target, { sets: 3, reps: 8, weight: 115 });
+    assertEqual(core.getTodayVersion(PUSH(core).id), null);
+    assertEqual(PUSH(core).exercises.length, 4, 'plan untouched');
+    core.discardSession();
+    assertEqual(names(core.startSession(PUSH(core).id).exercises).length, 4, 'the next start is the normal plan');
+  });
+
+  test('Back to normal plan discards the held version; starting another day leaves it alone', async () => {
+    const { core } = setup(LIGHT);
+    await core.proposeAdjustment({ dayId: PUSH(core).id });
+    core.applyAdjustment({ mode: 'today' });
+    core.startSession('day-pull');
+    assertEqual(names(core.getActiveSession().exercises)[0], 'Barbell Row');
+    core.discardSession();
+    assertTrue(core.getTodayVersion(PUSH(core).id) !== null, 'still held for Push');
+    core.clearTodayVersion();
+    assertEqual(core.getTodayVersion(PUSH(core).id), null);
+    assertEqual(core.startSession(PUSH(core).id).exercises.length, 4);
+  });
+
+  test('a held version from an earlier calendar day is ignored', async () => {
+    const { storage, core } = setup(LIGHT);
+    await core.proposeAdjustment({ dayId: PUSH(core).id });
+    core.applyAdjustment({ mode: 'today' });
+    const tomorrow = Date.now() + 36 * 3600 * 1000;
+    assertEqual(core.getTodayVersion(PUSH(core).id, { now: tomorrow }), null);
+    const old = storage.read('todayVersion');
+    old.date = '2000-01-01';
+    storage.write('todayVersion', old);
+    assertEqual(core.getTodayVersion(PUSH(core).id), null);
+    assertEqual(core.startSession(PUSH(core).id).exercises.length, 4);
+  });
+
+  test('importing a backup clears a held version; it is not part of the backup', async () => {
+    const { core } = setup(LIGHT);
+    await core.proposeAdjustment({ dayId: PUSH(core).id });
+    core.applyAdjustment({ mode: 'today' });
+    assertTrue(!('todayVersion' in core.exportBackup().data), 'not exported');
+    const r = core.importBackup(core.exportBackup());
+    assertEqual(r.ok, true);
+    assertEqual(core.getTodayVersion(PUSH(core).id), null);
   });
 
   test('Use for today only during a Session: Exercises with logged Sets stay, the rest are replaced, the plan is untouched', async () => {
