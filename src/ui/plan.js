@@ -8,7 +8,7 @@ GymLog.ui.registerTab({
     const attempt = (fn) => { try { fn(); message = ''; } catch (err) { message = err.message; } draw(); };
     const onAll = (sel, ev, fn) => el.querySelectorAll(sel).forEach((n) => n.addEventListener(ev, () => fn(n)));
     const libraryList = () => '<datalist id="exlib">' + core.getExerciseLibrary().map((x) => '<option value="' + e(x.name) + '">').join('') + '</datalist>';
-    const msg = () => message ? '<div class="inline-error plan-msg" role="alert">' + e(message) + '</div>' : '';
+    const msg = () => message ? GymLog.ui.errorBox(message, 'plan-msg') : '';
     const moveBtns = (first, last) => '<button class="btn btn-icon up" ' + (first ? 'disabled' : '') + ' aria-label="Move up">&#9650;</button>' +
       '<button class="btn btn-icon down" ' + (last ? 'disabled' : '') + ' aria-label="Move down">&#9660;</button>';
 

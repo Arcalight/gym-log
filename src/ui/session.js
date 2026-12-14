@@ -30,7 +30,7 @@
         '<button class="btn btn-primary btn-lg btn-block mt-4" id="finish">Finish Session</button><button class="btn btn-danger btn-block mt-3" id="discard">Discard Session</button>';
       const run = (fn) => { try { fn(); openSession(); } catch (err) { showError(err.message); } };
       const panel = el.querySelector('#change-panel');
-      const showError = (m) => { panel.insertAdjacentHTML('afterbegin', '<div class="inline-error" role="alert">' + e(m) + '</div>'); };
+      const showError = (m) => { panel.insertAdjacentHTML('afterbegin', GymLog.ui.errorBox(m)); };
       const askName = (label, go) => {
         panel.innerHTML = '<div class="card mt-3"><div class="row tight"><input class="input" id="ex-name" list="lib" placeholder="Exercise name" aria-label="Exercise name"><button class="btn btn-primary" id="ex-go">' + e(label) + '</button></div></div>';
         panel.querySelector('#ex-go').addEventListener('click', () => run(() => go({ name: panel.querySelector('#ex-name').value })));

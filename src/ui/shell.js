@@ -6,6 +6,9 @@ GymLog.ui = (function () {
   let ctx = null, current = null;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  // The one inline error box (role=alert). Every screen and sheet uses this; the message is escaped here.
+  const errorBox = (message, extraClass) => '<div class="inline-error' + (extraClass ? ' ' + extraClass : '') + '" role="alert">' + esc(message) + '</div>';
+
   // Line icons (24px grid, 2px round stroke, currentColor). Tabs pass one of these as their `icon`.
   const svg = (inner) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
   const icons = {
@@ -45,7 +48,7 @@ GymLog.ui = (function () {
 
   return {
     core: () => ctx.core,
-    esc, openScreen, icons,
+    esc, errorBox, openScreen, icons,
     onShow: (h) => hooks.push(h),
     registerTab: (tab) => tabs.push(tab),
     start(context) {

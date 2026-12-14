@@ -37,7 +37,7 @@
       body.innerHTML = links() + '<div class="spinner-block" role="status"><div class="spinner"></div><div>Claude is working on this guide...</div><div class="sub">This can take a few seconds.</div></div>';
     }
     function drawError(r) {
-      body.innerHTML = '<div class="inline-error" role="alert">' + esc(r.message) + '</div>' + links() +
+      body.innerHTML = GymLog.ui.errorBox(r.message) + links() +
         '<div class="actions"><button class="btn btn-primary" id="gretry">Try again</button></div>';
       body.querySelector('#gretry').addEventListener('click', load);
     }

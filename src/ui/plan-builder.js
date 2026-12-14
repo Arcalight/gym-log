@@ -20,7 +20,7 @@ GymLog.ui.openPlanBuilder = function (opts) {
   const close = () => { run++; core.cancelPendingPlan(); sheet.remove(); onDone(); };
   sheet.querySelector('.x').addEventListener('click', close);
   const on = (sel, ev, fn) => { const n = body.querySelector(sel); if (n) n.addEventListener(ev, fn); };
-  const errorBox = () => (error ? '<div class="inline-error" role="alert">' + esc(error.message) + '</div>' : '');
+  const errorBox = () => (error ? GymLog.ui.errorBox(error.message) : '');
 
   function drawKey() {
     body.innerHTML = errorBox() +
@@ -48,7 +48,7 @@ GymLog.ui.openPlanBuilder = function (opts) {
       (feedback ? '<label class="field">Feedback on the last plan<textarea id="pbfeedback" rows="2">' + esc(feedback) + '</textarea></label>' : '') + '</div>' +
       '<div class="section-label">What will be sent to Claude</div>' +
       '<div class="card"><pre class="sent-text" id="pbsent">' + esc(sent.text) + '</pre>' +
-      '<p class="sub mt-2">' + (sent.includesRecentResults ? 'Includes a summary of your recent results.' : 'No workout results yet, so none are sent.') +
+      '<p class="sub mt-2">' + (sent.includesRecentResults ? 'Includes a summary of your recent results.' : 'No Session results yet, so none are sent.') +
       ' Sent to Anthropic with your API key, and nowhere else. Weights in the plan are suggestions.</p></div>' +
       '<div class="actions"><button class="btn btn-primary btn-lg" id="pbsend">Send to Claude</button></div>' +
       '<div class="actions"><button class="btn btn-ghost" id="pbkeychange">Change API key</button><button class="btn btn-ghost" id="pbanother">Use another AI instead</button></div>';

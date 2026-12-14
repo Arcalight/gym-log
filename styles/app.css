@@ -21,6 +21,10 @@
   --bar: #fafafc;           /* tab bar */
   --banner: #1c1c1e;
   --banner-ink: #ffffff;
+  --banner-dot: #5bd37d;    /* live dot on the dark banner */
+  --banner-go: #7cc0ff;     /* "Open" text on the dark banner */
+  --on-accent: #ffffff;     /* text on --accent and --good buttons */
+  --on-danger: #ffffff;     /* text on a solid danger button */
   --overlay: rgba(0, 0, 0, .4);
   --shadow: 0 1px 2px rgba(0, 0, 0, .06);
 
@@ -37,10 +41,8 @@
     --good: #32b35a; --good-soft: #12301c;
     --gold: #f3c64a; --gold-soft: #3a2f0c;
     --danger: #ff6b62; --danger-soft: #3c1614;
-    --bar: #121214; --banner: #2c2c2e; --overlay: rgba(0, 0, 0, .6); --shadow: none;
+    --bar: #121214; --banner: #2c2c2e; --on-accent: #04101f; --on-danger: #1a0503; --overlay: rgba(0, 0, 0, .6); --shadow: none;
   }
-  .btn-primary, .btn-log { color: #04101f; }
-  .btn-danger.solid { color: #1a0503; }
 }
 
 /* ---------- Base ---------- */
@@ -89,11 +91,11 @@ h1, h2, h3, p { margin: 0; }
 /* In-progress banner: sits above the tab bar, the whole bar is the tap target. */
 .banner { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 56px; padding: var(--s2) var(--s4); text-align: left;
   background: var(--banner); color: var(--banner-ink); font-size: 15px; }
-.banner .dot { width: 10px; height: 10px; border-radius: 50%; background: #5bd37d; flex: none; animation: pulse 2s ease-in-out infinite; }
+.banner .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--banner-dot); flex: none; animation: pulse 2s ease-in-out infinite; }
 .banner .banner-main { flex: 1; min-width: 0; }
 .banner .banner-main b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .banner .banner-main span { font-size: 13px; opacity: .75; }
-.banner .banner-go { font-weight: 700; color: #7cc0ff; flex: none; }
+.banner .banner-go { font-weight: 700; color: var(--banner-go); flex: none; }
 @keyframes pulse { 50% { opacity: .35; } }
 
 /* ---------- Cards and list rows ---------- */
@@ -117,12 +119,12 @@ h1, h2, h3, p { margin: 0; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s4);
   border-radius: var(--r-btn); font-size: 17px; font-weight: 600; line-height: 1.1; text-align: center; transition: transform .08s, opacity .15s; }
 .btn:active { transform: scale(.97); }
-.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary { background: var(--accent); color: var(--on-accent); }
 .btn-secondary { background: var(--accent-soft); color: var(--accent-ink); }
 .btn-danger { background: var(--danger-soft); color: var(--danger); }
-.btn-danger.solid { background: var(--danger); color: #fff; }
+.btn-danger.solid { background: var(--danger); color: var(--on-danger); }
 .btn-ghost { background: none; color: var(--accent); padding: 0 var(--s3); }
-.btn-log { background: var(--good); color: #fff; min-height: 60px; font-size: 20px; font-weight: 700; border-radius: 14px; }
+.btn-log { background: var(--good); color: var(--on-accent); min-height: 60px; font-size: 20px; font-weight: 700; border-radius: 14px; }
 .btn-lg { min-height: 56px; font-size: 19px; border-radius: 14px; }
 .btn-sm { font-size: 15px; padding: 0 var(--s3); }
 .btn-block { display: flex; width: 100%; }
@@ -168,7 +170,7 @@ textarea.input, .field textarea { min-height: 88px; resize: vertical; }
 .check { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--tap); margin: 0 var(--s3) 0 0; font-size: 16px; font-weight: 400; color: var(--ink); }
 .check input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
 .seg { display: flex; padding: 2px; border-radius: 10px; background: var(--fill); }
-.seg button { flex: 1; min-height: 40px; border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--muted); }
+.seg button { flex: 1; min-height: var(--tap); border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--muted); }
 .seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
 
 /* ---------- Inline error, empty state, spinner ---------- */

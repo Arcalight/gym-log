@@ -19,7 +19,7 @@ GymLog.ui.openAdjust = function (opts) {
   const close = () => { run++; core.cancelAdjustment(); backdrop.remove(); };
   backdrop.querySelector('.x').addEventListener('click', close);
   const on = (sel, ev, fn) => { const n = body.querySelector(sel); if (n) n.addEventListener(ev, fn); };
-  const errorBox = () => (error ? '<div class="inline-error" role="alert">' + esc(error.message) + '</div>' : '');
+  const errorBox = () => (error ? GymLog.ui.errorBox(error.message) : '');
   const target = (t) => t.sets + ' x ' + t.reps + (t.weight ? ' at ' + t.weight + ' lb' : ' bodyweight');
 
   function drawRequest() {
@@ -30,7 +30,7 @@ GymLog.ui.openAdjust = function (opts) {
       '<label class="field">Or tell Claude what you need<textarea id="adnote" rows="2" placeholder="e.g. only 30 minutes, no barbell">' + esc(note) + '</textarea></label>' +
       '<div class="section-label">What will be sent to Claude</div>' +
       '<div class="card"><pre class="sent-text" id="adsent">' + esc(sent.text) + '</pre>' +
-      '<p class="sub mt-2">The Workout Day and your Profile' + (sent.includesRecentResults ? ', plus a summary of your recent results' : '; no workout results yet, so none are sent') +
+      '<p class="sub mt-2">The Workout Day and your Profile' + (sent.includesRecentResults ? ', plus a summary of your recent results' : '; no Session results yet, so none are sent') +
       '. Sent to Anthropic with your API key, and nowhere else. Weights are suggestions.</p></div>' +
       '<div class="actions"><button class="btn btn-primary btn-lg" id="adsend">Ask Claude</button></div>';
     const refresh = () => { body.querySelector('#adsent').textContent = core.getAdjustRequestPreview({ dayId, quick: chosen, note }).text; };
@@ -55,7 +55,7 @@ GymLog.ui.openAdjust = function (opts) {
   }
 
   function drawWorking() {
-    body.innerHTML = '<div class="spinner-block" role="status"><div class="spinner"></div><div>Claude is adjusting your workout...</div><div class="sub">This can take a minute.</div></div>';
+    body.innerHTML = '<div class="spinner-block" role="status"><div class="spinner"></div><div>Claude is adjusting your Workout Day...</div><div class="sub">This can take a minute.</div></div>';
   }
 
   function drawError() {

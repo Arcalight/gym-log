@@ -27,7 +27,7 @@ GymLog.ui.openProfile = function () {
       '<div class="card"><h3 class="card-title">About you</h3>' + txt('Age', 'age', p.age, 'number') + txt('Weight (lb)', 'weightLb', p.weightLb, 'number') +
         txt('Height (in)', 'heightIn', p.heightIn, 'number') + sel('Sex (optional)', 'sex', [['female', 'Female'], ['male', 'Male'], ['other', 'Other']], p.sex) + '</div>' +
       '<div class="card"><h3 class="card-title">Goals &amp; schedule</h3>' + txt('Goal', 'goal', p.goal) + sel('Training frequency', 'trainingFrequency', freqs, freqKey(p.trainingFrequency)) +
-        txt('Time per workout (min)', 'timePerWorkoutMin', p.timePerWorkoutMin, 'number') +
+        txt('Time per Session (min)', 'timePerWorkoutMin', p.timePerWorkoutMin, 'number') +
         '<div class="field">Equipment</div>' + EQUIP.map((e) => '<label class="check"><input type="checkbox" data-equip="' + e + '"' + (p.equipment.includes(e) ? ' checked' : '') + '>' + e + '</label>').join('') +
         area('Injuries / limitations', 'injuries', p.injuries) + '</div>' +
       '<div class="card"><h3 class="card-title">Training background</h3>' +
