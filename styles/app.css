@@ -233,3 +233,14 @@ textarea.input, .field textarea { min-height: 88px; resize: vertical; }
 
 /* ---------- Build my plan with Claude ---------- */
 .sent-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 15px; line-height: 1.4; }
+
+/* ---------- Exercise Guide ---------- */
+.guide-link { padding: 0; min-height: var(--tap); text-align: left; font: inherit; font-weight: inherit; color: inherit; text-decoration: underline dotted var(--muted); text-underline-offset: 4px; }
+.guide-links { margin-bottom: var(--s3); }
+.guide-links .btn { flex: 1; text-decoration: none; }
+.guide-list { margin: var(--s1) 0 0; padding-left: var(--s5); }
+.guide-list li { margin-bottom: var(--s1); }
+.guide-note { margin-top: var(--s3); }
+
+/* Quick-option chips are buttons: keep them at the 44px tap minimum (docs/design.md). */
+.chips button.chip { min-height: 44px; }

@@ -1,0 +1,170 @@
+/* Core module: "Adjust with Claude" for one Workout Day.
+   Same assistant contract as core-assistant.js: assistant.complete({ apiKey, model, system, user, schema }) -> reply text (JSON),
+   rejecting with an Error whose `kind` names the failure. The reply is validated here BEFORE anything is shown.
+   Applying is Today only (a Session from the proposal, or the active Session) or Permanent (the plan's Workout Day). See applyAdjustment. */
+(function () {
+  const LIMITS = { exercises: 12, sets: 10, reps: 100, weightLb: 1500, nameLength: 60 };
+  const name = (v) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '');
+  const whole = (v, max) => Number.isInteger(v) && v >= 1 && v <= max;
+  const RECENT_SESSIONS = 5, SESSIONS_KEY = 'sessions', LIB_KEY = 'exerciseLibrary', HISTORY_KEY = 'workoutDayHistory';
+  const MESSAGES = {
+    'no-key': 'Add your Anthropic API key in Settings (the person icon, top right) to adjust a workout with Claude.',
+    auth: 'Claude did not accept your API key. Check it in Settings (the person icon, top right): it may be mistyped, revoked, or out of credit.',
+    'rate-limit': 'Claude is busy or you have reached a usage limit. Wait a minute and try again.',
+    server: 'Claude is having trouble right now. Nothing was changed. Try again later.',
+    network: 'Could not reach Claude. You may be offline: connect to the internet and try again. Your workout is unchanged.',
+    refused: 'Claude declined to adjust this workout. Try rewording what you need, then try again.',
+    'cut-off': 'The answer was too long for Claude to finish. Try again, or ask for something simpler.',
+    'bad-response': 'Claude sent back something this app could not read, so nothing was changed. Try again.',
+    unknown: 'Something went wrong talking to Claude, so nothing was changed. Try again.',
+    invalid: 'Claude sent back a workout this app could not use, so nothing was changed. Try again, or word your request differently.',
+  };
+  const fail = (kind) => ({ status: 'error', kind, message: MESSAGES[kind] });
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+
+  // Clean [{ name, sets, reps, weight }] or null when the reply is not usable.
+  function validExercises(raw) {
+    if (!raw || !Array.isArray(raw.exercises) || raw.exercises.length < 1 || raw.exercises.length > LIMITS.exercises) return null;
+    const seen = {}, out = [];
+    for (const e of raw.exercises) {
+      const n = e && name(e.name);
+      if (!n || n.length > LIMITS.nameLength || seen[n.toLowerCase()]) return null;
+      seen[n.toLowerCase()] = true;
+      if (!whole(e.sets, LIMITS.sets) || !whole(e.reps, LIMITS.reps)) return null;
+      if (typeof e.weight !== 'number' || !isFinite(e.weight) || e.weight < 0 || e.weight > LIMITS.weightLb) return null;
+      out.push({ name: n, sets: e.sets, reps: e.reps, weight: e.weight });
+    }
+    return out;
+  }
+
+  function diff(base, next) {
+    const target = (e) => ({ sets: e.sets, reps: e.reps, weight: e.weight });
+    const find = (list, n) => list.find((e) => same(e.name, n));
+    return {
+      removed: base.filter((e) => !find(next, e.name)).map((e) => ({ name: e.name })),
+      added: next.filter((e) => !find(base, e.name)).map((e) => ({ name: e.name })),
+      changed: next.filter((e) => find(base, e.name) && JSON.stringify(target(find(base, e.name))) !== JSON.stringify(target(e)))
+        .map((e) => ({ name: find(base, e.name).name, from: target(find(base, e.name)), to: target(e) })),
+    };
+  }
+
+  GymLog.registerCoreModule('adjust', (ctx) => {
+    const P = () => GymLog.assistantPromptsAdjust;
+    let pending = null;
+
+    // The Exercises being adjusted: the active Session's (if any) else the Workout Day's.
+    function context(dayId) {
+      const sessions = ctx.storage.read(SESSIONS_KEY) || []; // key owned by core-sessions.js
+      const session = sessions.find((s) => s.status === 'active');
+      if (session) {
+        return { inSession: true, dayId: session.dayId, dayName: session.dayName,
+          base: session.exercises.filter((e) => !e.skipped || e.sets.length).map((e) => Object.assign({ name: e.name, done: e.sets.length }, e.target)) };
+      }
+      const day = ctx.getPlan().days.find((d) => d.id === dayId);
+      if (!day) throw new Error('Unknown Workout Day');
+      return { inSession: false, dayId: day.id, dayName: day.name, base: day.exercises.map((e) => ({ name: e.name, sets: e.sets, reps: e.reps, weight: e.weight })) };
+    }
+
+    // The last few finished Sessions: the heaviest Set of each Exercise that has Sets. (Same rule as core-assistant.js.)
+    function recentResults() {
+      const done = (ctx.storage.read(SESSIONS_KEY) || []).filter((s) => s.status === 'finished');
+      return done.slice(-RECENT_SESSIONS).reverse().map((s) => ({
+        date: new Date(s.finishedAt).toISOString().slice(0, 10), dayName: s.dayName,
+        exercises: s.exercises.filter((e) => e.sets.length).map((e) => {
+          const top = e.sets.reduce((b, t) => (t.weight > b.weight || (t.weight === b.weight && t.reps > b.reps) ? t : b));
+          return { name: e.name, weight: top.weight, reps: top.reps };
+        }),
+      })).filter((s) => s.exercises.length);
+    }
+    function request(opts, c) {
+      const recent = recentResults();
+      const text = P().userMessage({
+        profile: ctx.copy(ctx.storage.read('profile') || {}), recent, dayName: c.dayName, base: c.base, inSession: c.inSession,
+        quickIds: opts.quick || [], note: String(opts.note == null ? '' : opts.note).trim(),
+      });
+      return { text, includesRecentResults: recent.length > 0, dayName: c.dayName, inSession: c.inSession };
+    }
+
+    // Gives each proposed Exercise its library id (matched by name) or a new library entry. Persists the library if it grew.
+    function withIds(exercises) {
+      const lib = ctx.storage.read(LIB_KEY) || []; // key owned by core-plan.js
+      let grew = false;
+      ctx.getPlan().days.forEach((d) => d.exercises.forEach((x) => { if (!lib.some((l) => l.id === x.id)) { lib.push({ id: x.id, name: x.name }); grew = true; } }));
+      const out = exercises.map((e) => {
+        let entry = lib.find((l) => same(l.name, e.name));
+        if (!entry) { entry = { id: ctx.newId('ex'), name: e.name }; lib.push(entry); grew = true; }
+        return { id: entry.id, name: entry.name, sets: e.sets, reps: e.reps, weight: e.weight };
+      });
+      if (grew) ctx.storage.write(LIB_KEY, lib);
+      return out;
+    }
+    const snapshot = (e) => ({ exerciseId: e.id, name: e.name, target: { sets: e.sets, reps: e.reps, weight: e.weight }, sets: [] });
+
+    return {
+      // mode 'today': only today. Before a Session exists it starts one from the proposal (the plan is not touched); during a Session
+      //   it changes that Session only: Exercises with logged Sets stay (and take the proposal's Target if it lists them), every other
+      //   Exercise is replaced by the proposal's, appended after the kept ones (the same rule as switching day mid-Session).
+      // mode 'permanent': rewrites that Workout Day in the plan (same day id and name, library ids by name) and, if a Session is active,
+      //   applies it to the Session too. The day as it was is appended to the Workout Day history first, so nothing is lost.
+      // Returns { sessionStarted }.
+      applyAdjustment(opts) {
+        if (!pending) throw new Error('There is no proposed adjustment to apply');
+        const mode = opts && opts.mode;
+        if (mode !== 'today' && mode !== 'permanent') throw new Error('Choose today only or make permanent');
+        const list = ctx.storage.read(SESSIONS_KEY) || [];
+        const session = list.find((s) => s.status === 'active');
+        const plan = ctx.getPlan();
+        const day = plan.days.find((d) => d.id === pending.dayId);
+        if (!day && (mode === 'permanent' || !session)) throw new Error('That Workout Day no longer exists');
+        const next = withIds(pending.exercises);
+        if (mode === 'permanent') {
+          const history = ctx.storage.read(HISTORY_KEY) || [];
+          const previous = ctx.copy(day);
+          day.exercises = next;
+          history.push({ dayId: day.id, replacedAt: Date.now(), previous, applied: ctx.copy(day) });
+          ctx.storage.write(HISTORY_KEY, history);
+          ctx.savePlan(plan);
+        }
+        let started = false;
+        if (session) {
+          const kept = session.exercises.filter((e) => e.sets.length);
+          next.forEach((e) => {
+            const k = kept.find((x) => x.exerciseId === e.id);
+            if (k) k.target = { sets: e.sets, reps: e.reps, weight: e.weight }; else kept.push(snapshot(e));
+          });
+          session.exercises = kept;
+          ctx.storage.write(SESSIONS_KEY, list);
+        } else if (mode === 'today') {
+          list.push({ id: ctx.newId('session'), status: 'active', startedAt: Date.now(), dayId: day.id, dayName: day.name, exercises: next.map(snapshot) });
+          ctx.storage.write(SESSIONS_KEY, list);
+          started = true;
+        }
+        pending = null;
+        return { sessionStarted: started };
+      },
+      // Earlier versions of a Workout Day replaced by Make permanent, oldest first: [{ dayId, replacedAt, previous, applied }].
+      // A later ticket can offer Undo by saving `previous` back if the day still equals `applied`.
+      getWorkoutDayHistory: (dayId) => (ctx.storage.read(HISTORY_KEY) || []).filter((h) => h.dayId === dayId),
+      getPendingAdjustment: () => (pending ? { dayId: pending.dayId, exercises: ctx.copy(pending.exercises) } : null),
+      cancelAdjustment() { pending = null; },
+      getAdjustRequestPreview: (opts) => request(opts, context(opts.dayId)),
+      async proposeAdjustment(opts) {
+        const c = context(opts.dayId);
+        if (!ctx.storage.read('apiKey')) return fail('no-key');
+        let text;
+        try {
+          text = await ctx.assistant.complete({
+            apiKey: ctx.storage.read('apiKey'), model: ctx.storage.read('claudeModel') || 'sonnet-5.5',
+            system: P().system, user: request(opts, c).text, schema: P().schema,
+          });
+        } catch (e) { return fail(e && MESSAGES[e.kind] ? e.kind : 'unknown'); }
+        let raw = null;
+        try { raw = JSON.parse(text); } catch (e) { raw = null; }
+        const exercises = validExercises(raw);
+        if (!exercises) return fail('invalid');
+        pending = { dayId: c.dayId, exercises };
+        return { status: 'ok', proposal: { name: c.dayName, exercises: ctx.copy(exercises) }, changes: diff(c.base, exercises) };
+      },
+    };
+  });
+})();

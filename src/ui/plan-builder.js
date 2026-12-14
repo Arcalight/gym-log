@@ -4,6 +4,7 @@
 GymLog.ui.openPlanBuilder = function (opts) {
   const core = GymLog.ui.core();
   const esc = GymLog.ui.esc;
+  const namesIn = (plan) => [].concat(...plan.days.map((d) => d.exercises.map((x) => x.name))); // background guides after Accept; failures are silent
   const onDone = (opts && opts.onDone) || function () {};
   let step = (opts && opts.start === 'copy') ? 'copy' : core.getApiKey() ? 'review' : 'key';
   let note = '', feedback = '', pasted = '', error = null, run = 0, fromPaste = false;
@@ -127,12 +128,12 @@ GymLog.ui.openPlanBuilder = function (opts) {
     body.innerHTML = errorBox() +
       '<p class="sub">Here is the plan ' + (fromPaste ? 'from your AI' : 'Claude proposes') + '. Weights are suggested starting points in pounds; adjust them as you go. Nothing changes until you accept.</p>' +
       plan.days.map((d) => '<div class="card"><div class="t-exercise">' + esc(d.name) + '</div>' +
-        d.exercises.map((x) => '<div class="list-row"><span>' + esc(x.name) + '</span><span class="val"><b>' + x.sets + ' x ' + x.reps + '</b>' + (x.weight ? ' at ' + x.weight + ' lb' : ' bodyweight') + '</span></div>').join('') + '</div>').join('') +
+        d.exercises.map((x) => '<div class="list-row"><span>' + GymLog.ui.guideLink(x.name) + '</span><span class="val"><b>' + x.sets + ' x ' + x.reps + '</b>' + (x.weight ? ' at ' + x.weight + ' lb' : ' bodyweight') + '</span></div>').join('') + '</div>').join('') +
       '<div class="actions"><button class="btn btn-primary btn-lg" id="pbaccept">Accept plan</button></div>' +
       (fromPaste ? '<div class="actions"><button class="btn btn-ghost" id="pbcancel">Cancel</button></div>' : '<div class="card mt-4"><h3 class="card-title">Not quite right?</h3><label class="field">Feedback for Claude<textarea id="pbfb" rows="2" placeholder="e.g. Fewer exercises, no squats">' + esc(feedback) + '</textarea></label>' +
       '<div class="actions"><button class="btn btn-secondary" id="pbregen">Regenerate</button><button class="btn btn-ghost" id="pbcancel">Cancel</button></div></div>');
     on('#pbfb', 'input', (e) => { feedback = e.target.value; });
-    on('#pbaccept', 'click', () => { core.acceptPendingPlan(); run++; sheet.remove(); onDone(); });
+    on('#pbaccept', 'click', () => { core.acceptPendingPlan(); core.requestMissingGuides(namesIn(core.getWorkoutPlan())); run++; sheet.remove(); onDone(); });
     on('#pbregen', 'click', () => { error = null; go('review'); });
     on('#pbcancel', 'click', close);
   }

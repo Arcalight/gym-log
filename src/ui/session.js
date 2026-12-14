@@ -15,9 +15,9 @@
       const rec = core.getSessionSummary(s.id).recordSets;
       const lib = core.getExerciseLibrary();
       el.innerHTML = s.exercises.map((x, i) => x.skipped ?
-        '<div class="card skipped" data-ex="' + i + '"><div class="ex-head"><span class="t-exercise">' + e(x.name) + '</span><span class="badge">Skipped</span>' +
+        '<div class="card skipped" data-ex="' + i + '"><div class="ex-head"><span class="t-exercise">' + GymLog.ui.guideLink(x.name) + '</span><span class="badge">Skipped</span>' +
         '<button class="btn btn-ghost btn-sm" data-unskip>Undo skip</button></div></div>' :
-        '<div class="card" data-ex="' + i + '"><div class="ex-head"><span class="t-exercise">' + e(x.name) + '</span>' +
+        '<div class="card" data-ex="' + i + '"><div class="ex-head"><span class="t-exercise">' + GymLog.ui.guideLink(x.name) + '</span>' +
         '<button class="btn btn-ghost btn-sm" data-swap>Swap</button>' + (x.sets.length ? '' : '<button class="btn btn-ghost btn-sm" data-skip>Skip</button>') + '</div>' +
         '<div class="sub">Target ' + x.target.sets + ' × ' + x.target.reps + ' at ' + x.target.weight + ' lb</div>' +
         '<div class="sub">Last time: ' + (x.lastTime.length ? x.lastTime.map(fmt).join(', ') : 'none') + '</div>' +
@@ -25,7 +25,7 @@
         (x.sets.length ? '<button class="btn btn-ghost btn-sm" data-undo>Undo</button>' : '') + '</div>' +
         stepper('Weight', 'lb', 'w', 5, 5, x.prefill.weight, 'Weight') + stepper('Reps', '', 'r', 1, 1, x.prefill.reps, 'Reps') +
         '<button class="btn btn-log btn-block mt-4" data-log>Log Set</button></div>').join('') +
-        '<div class="actions"><button class="btn btn-secondary" id="add-ex">+ Add exercise</button><button class="btn btn-secondary" id="switch-day">Switch day</button></div>' +
+        '<div class="actions"><button class="btn btn-secondary" id="add-ex">+ Add exercise</button><button class="btn btn-secondary" id="switch-day">Switch day</button><button class="btn btn-secondary" id="adjust">Adjust with Claude</button></div>' +
         '<div id="change-panel"></div><datalist id="lib">' + lib.map((l) => '<option value="' + e(l.name) + '">').join('') + '</datalist>' +
         '<button class="btn btn-primary btn-lg btn-block mt-4" id="finish">Finish Session</button><button class="btn btn-danger btn-block mt-3" id="discard">Discard Session</button>';
       const run = (fn) => { try { fn(); openSession(); } catch (err) { showError(err.message); } };
@@ -37,6 +37,7 @@
         panel.querySelector('#ex-name').focus();
       };
       el.querySelector('#add-ex').addEventListener('click', () => askName('Add', (ref) => core.addSessionExercise(ref)));
+      el.querySelector('#adjust').addEventListener('click', () => GymLog.ui.openAdjust({}));
       el.querySelector('#switch-day').addEventListener('click', () => {
         panel.innerHTML = '<div class="card mt-3"><div class="row"><select class="input" id="day-pick" aria-label="Workout Day">' + core.getWorkoutPlan().days.map((d) => '<option value="' + e(d.id) + '"' + (d.id === s.dayId ? ' selected' : '') + '>' + e(d.name) + '</option>').join('') + '</select><button class="btn btn-primary" id="day-go">Switch</button></div><div class="sub mt-2">Exercises with Sets stay; the rest of this day is replaced.</div></div>';
         panel.querySelector('#day-go').addEventListener('click', () => run(() => core.switchSessionDay(panel.querySelector('#day-pick').value)));
