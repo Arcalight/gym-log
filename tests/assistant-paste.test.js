@@ -57,4 +57,32 @@
     const cutOff = JSON.stringify(GOOD).slice(0, 60);
     assertNothingChanged(core, before, core.pastePlan('```json\n' + cutOff), 'unreadable', /cut off|incomplete|could not be read/i);
   });
+
+  const withDays = (days) => JSON.stringify({ days });
+  const ex = (o) => Object.assign({ name: 'Bench Press', sets: 3, reps: 8, weight: 95 }, o);
+  const INVALID = [
+    ['an object with no days', '{"plan": 1}', /no workout days/i],
+    ['an empty list of days', withDays([]), /no workout days/i],
+    ['more than seven days', withDays([1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ name: 'D' + n, exercises: [ex()] }))), /at most 7/i],
+    ['a day with no exercises', withDays([{ name: 'A', exercises: [ex()] }, { name: 'B', exercises: [] }]), /day 2.*no exercises/i],
+    ['a day with no name', withDays([{ name: ' ', exercises: [ex()] }]), /day 1.*name/i],
+    ['too many exercises in a day', withDays([{ name: 'A', exercises: Array.from({ length: 13 }, (_, i) => ex({ name: 'E' + i })) }]), /day 1.*more than 12/i],
+    ['the same exercise twice in a day', withDays([{ name: 'A', exercises: [ex(), ex({ name: 'bench  press' })] }]), /day 1.*bench press.*twice/i],
+    ['sets that are not a whole number', withDays([{ name: 'A', exercises: [ex({ sets: 2.5 })] }]), /day 1.*bench press.*sets/i],
+    ['reps missing', withDays([{ name: 'A', exercises: [ex({ reps: undefined })] }]), /bench press.*reps/i],
+    ['a weight written as text', withDays([{ name: 'A', exercises: [ex({ weight: '95 lb' })] }]), /bench press.*weight.*pounds/i],
+    ['a negative weight', withDays([{ name: 'A', exercises: [ex({ weight: -5 })] }]), /bench press.*weight/i],
+  ];
+  INVALID.forEach(([what, pasted, words]) => test('an invalid paste (' + what + ') changes nothing and says what is wrong', () => {
+    const { core } = setup();
+    const before = core.getWorkoutPlan();
+    assertNothingChanged(core, before, core.pastePlan(pasted), 'invalid', words);
+  }));
+
+  test('a bad paste leaves an earlier valid proposal as it was', () => {
+    const { core } = setup();
+    core.pastePlan(JSON.stringify(GOOD));
+    core.pastePlan(withDays([{ name: 'A', exercises: [] }]));
+    assertEqual(core.getPendingPlan().days.map((d) => d.name), ['Upper', 'Lower']);
+  });
 })();

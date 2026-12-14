@@ -25,27 +25,36 @@
   const whole = (v, max) => Number.isInteger(v) && v >= 1 && v <= max;
   const name = (v) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '');
 
-  // Returns a clean { days: [{ name, exercises: [{ name, sets, reps, weight }] }] } or null when the reply is not usable.
-  function validPlan(raw) {
-    if (!raw || !Array.isArray(raw.days) || raw.days.length < 1 || raw.days.length > LIMITS.days) return null;
+  // Returns { plan: { days: [{ name, exercises: [{ name, sets, reps, weight }] }] } } or { problem: 'plain-language reason' } when the reply is not usable.
+  function validatePlan(raw) {
+    const bad = (problem) => ({ problem });
+    if (!raw || !Array.isArray(raw.days) || raw.days.length < 1) return bad('The plan has no workout days.');
+    if (raw.days.length > LIMITS.days) return bad('The plan has ' + raw.days.length + ' days. A plan can have at most ' + LIMITS.days + '.');
     const days = [];
-    for (const d of raw.days) {
-      if (!d || !Array.isArray(d.exercises) || d.exercises.length < 1 || d.exercises.length > LIMITS.exercisesPerDay) return null;
+    for (let i = 0; i < raw.days.length; i++) {
+      const d = raw.days[i], label = 'Day ' + (i + 1);
+      if (!d || !Array.isArray(d.exercises) || d.exercises.length < 1) return bad(label + ' has no exercises.');
+      if (d.exercises.length > LIMITS.exercisesPerDay) return bad(label + ' has more than ' + LIMITS.exercisesPerDay + ' exercises.');
       const dayName = name(d.name);
-      if (!dayName || dayName.length > LIMITS.nameLength) return null;
+      if (!dayName) return bad(label + ' has no name.');
+      if (dayName.length > LIMITS.nameLength) return bad(label + ' has a name longer than ' + LIMITS.nameLength + ' letters.');
       const seen = {}, exercises = [];
       for (const x of d.exercises) {
         const n = x && name(x.name);
-        if (!n || n.length > LIMITS.nameLength || seen[n.toLowerCase()]) return null;
+        if (!n) return bad(label + ' has an exercise with no name.');
+        if (n.length > LIMITS.nameLength) return bad(label + ' has an exercise name longer than ' + LIMITS.nameLength + ' letters.');
+        if (seen[n.toLowerCase()]) return bad(label + ' lists ' + n + ' twice.');
         seen[n.toLowerCase()] = true;
-        if (!whole(x.sets, LIMITS.sets) || !whole(x.reps, LIMITS.reps)) return null;
-        if (typeof x.weight !== 'number' || !isFinite(x.weight) || x.weight < 0 || x.weight > LIMITS.weightLb) return null;
+        if (!whole(x.sets, LIMITS.sets)) return bad(label + ': ' + n + ' needs a whole number of sets from 1 to ' + LIMITS.sets + '.');
+        if (!whole(x.reps, LIMITS.reps)) return bad(label + ': ' + n + ' needs a whole number of reps from 1 to ' + LIMITS.reps + '.');
+        if (typeof x.weight !== 'number' || !isFinite(x.weight) || x.weight < 0 || x.weight > LIMITS.weightLb) return bad(label + ': ' + n + ' needs a weight in pounds, as a number from 0 to ' + LIMITS.weightLb + ' (0 for bodyweight).');
         exercises.push({ name: n, sets: x.sets, reps: x.reps, weight: x.weight });
       }
       days.push({ name: dayName, exercises });
     }
-    return { days };
+    return { plan: { days } };
   }
+  const validPlan = (raw) => validatePlan(raw).plan || null;
 
   GymLog.registerCoreModule('assistant', (ctx) => {
     let pending = null;
@@ -71,7 +80,7 @@
       return { text, includesRecentResults: recent.length > 0 };
     }
     // Shared with core-assistant-paste.js (same ctx object): the one validator and the one pending-plan path.
-    ctx.proposeFromObject = (raw) => { const plan = validPlan(raw); if (!plan) return null; pending = plan; return ctx.copy(plan); };
+    ctx.proposeFromObject = (raw) => { const v = validatePlan(raw); if (!v.plan) return { problem: v.problem }; pending = v.plan; return { proposal: ctx.copy(v.plan) }; };
     ctx.planRequest = request;
     return {
       async proposePlan(opts) {

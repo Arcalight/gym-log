@@ -36,7 +36,8 @@
       const objects = jsonObjects(s);
       if (!objects.length) return fail(s.includes('{') ? 'unreadable' : 'no-plan');
       const raw = objects.find((o) => o && Array.isArray(o.days)) || objects[0];
-      return { status: 'ok', proposal: ctx.proposeFromObject(raw) };
+      const r = ctx.proposeFromObject(raw);
+      return r.problem ? fail('invalid', r.problem + ' Nothing was changed. Ask the AI to fix it, or copy the context and try again.') : { status: 'ok', proposal: r.proposal };
     },
   }));
 })();
