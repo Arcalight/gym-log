@@ -17,6 +17,7 @@ GymLog.ui = (function () {
 
   return {
     esc,
+    core: () => ctx.core,
     registerTab: (tab) => tabs.push(tab),
     start(context) {
       ctx = context;
