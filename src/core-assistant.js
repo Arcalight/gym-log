@@ -5,6 +5,7 @@
    The reply is validated here BEFORE anything is shown; a bad reply changes nothing. */
 (function () {
   const API_KEY_KEY = 'apiKey', MODEL_KEY = 'claudeModel', DEFAULT_MODEL = 'sonnet-5.5'; // same storage keys as core-profile.js
+  const LIB_KEY = 'exerciseLibrary', UNDO_KEY = 'planUndo'; // exerciseLibrary is owned by core-plan.js
   const SESSIONS_KEY = 'sessions', RECENT_SESSIONS = 5;
   const LIMITS = { days: 7, exercisesPerDay: 12, sets: 10, reps: 100, weightLb: 1500, nameLength: 60 };
   const MESSAGES = {
@@ -83,6 +84,38 @@
         if (!plan) return fail('invalid');
         pending = plan;
         return { status: 'ok', proposal: ctx.copy(pending) };
+      },
+      // Replaces the Workout Plan with the pending proposal. Exercises whose name matches the library keep that id.
+      // Remembers the plan it replaced (one level) and the plan it installed, so Undo is only offered while nothing changed since.
+      acceptPendingPlan() {
+        if (!pending) throw new Error('There is no proposed plan to accept');
+        const old = ctx.getPlan();
+        const lib = ctx.storage.read(LIB_KEY) || [];
+        old.days.forEach((d) => d.exercises.forEach((x) => { if (!lib.some((l) => l.id === x.id)) lib.push({ id: x.id, name: x.name }); }));
+        const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+        const next = { days: pending.days.map((d) => ({
+          id: ctx.newId('day'), name: d.name,
+          exercises: d.exercises.map((x) => {
+            let entry = lib.find((l) => same(l.name, x.name));
+            if (!entry) { entry = { id: ctx.newId('ex'), name: x.name }; lib.push(entry); }
+            return { id: entry.id, name: entry.name, sets: x.sets, reps: x.reps, weight: x.weight };
+          }),
+        })) };
+        ctx.storage.write(LIB_KEY, lib);
+        ctx.savePlan(next);
+        ctx.storage.write(UNDO_KEY, { previous: old, accepted: ctx.getPlan() });
+        pending = null;
+      },
+      cancelPendingPlan() { pending = null; },
+      canUndoPlanReplacement() {
+        const u = ctx.storage.read(UNDO_KEY);
+        return !!u && JSON.stringify(u.accepted) === JSON.stringify(ctx.getPlan());
+      },
+      undoPlanReplacement() {
+        const u = ctx.storage.read(UNDO_KEY);
+        if (!u || JSON.stringify(u.accepted) !== JSON.stringify(ctx.getPlan())) throw new Error('There is nothing to undo');
+        ctx.savePlan(u.previous);
+        ctx.storage.write(UNDO_KEY, null);
       },
       getPlanRequestPreview: (opts) => request(opts),
       getPendingPlan: () => (pending ? ctx.copy(pending) : null),

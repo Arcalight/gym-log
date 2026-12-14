@@ -198,4 +198,115 @@
     assertTrue(u.indexOf('Goblet Squat') >= 0, 'the previous proposal is included so the feedback makes sense');
     assertTrue(assistant.calls[0].user.indexOf('Fewer exercises') < 0 && assistant.calls[0].user.indexOf('Goblet Squat') < 0);
   });
+
+  test('accepting replaces the Workout Plan with the proposal', async () => {
+    const { core } = setup(GOOD);
+    await core.proposePlan({});
+    core.acceptPendingPlan();
+    const plan = core.getWorkoutPlan();
+    assertEqual(plan.days.map((d) => d.name), ['Upper', 'Lower']);
+    assertEqual(plan.days[0].exercises.map((x) => [x.name, x.sets, x.reps, x.weight]), [['Bench Press', 3, 8, 95], ['Seated Row', 3, 10, 70]]);
+    assertEqual(core.getPendingPlan(), null);
+    plan.days.forEach((d) => { assertTrue(typeof d.id === 'string' && d.id.length > 0); d.exercises.forEach((x) => assertTrue(typeof x.id === 'string' && x.id.length > 0)); });
+  });
+
+  test('accepting with nothing proposed is refused', () => {
+    const { core } = setup(GOOD);
+    let threw = false;
+    try { core.acceptPendingPlan(); } catch (e) { threw = true; }
+    assertTrue(threw);
+  });
+
+  test('Exercises whose name matches the library keep their id; new ones get new unique ids', async () => {
+    const { core } = setup(GOOD);
+    const benchId = core.getWorkoutPlan().days[0].exercises[0].id;      // starter plan has Bench Press
+    const lib = core.getExerciseLibrary();
+    await core.proposePlan({});
+    core.acceptPendingPlan();
+    const ex = core.getWorkoutPlan().days.flatMap((d) => d.exercises);
+    assertEqual(ex.find((x) => x.name === 'Bench Press').id, benchId, 'matched by name, ignoring case');
+    const fresh = ex.filter((x) => x.name !== 'Bench Press');
+    fresh.forEach((x) => assertTrue(!lib.some((l) => l.id === x.id), x.name + ' is new'));
+    assertEqual(new Set(ex.map((x) => x.id)).size, ex.length, 'ids are unique');
+  });
+
+  test('case and spacing do not stop a name matching the library', async () => {
+    const { core } = setup({ days: [{ name: 'Only', exercises: [{ name: '  bench   PRESS ', sets: 3, reps: 8, weight: 95 }] }] });
+    const benchId = core.getWorkoutPlan().days[0].exercises[0].id;
+    await core.proposePlan({});
+    core.acceptPendingPlan();
+    const x = core.getWorkoutPlan().days[0].exercises[0];
+    assertEqual([x.id, x.name], [benchId, 'Bench Press']);
+  });
+
+  test('Exercises from the replaced plan stay in the library so history stays linked', async () => {
+    const { core } = setup(GOOD);
+    await core.proposePlan({});
+    core.acceptPendingPlan();
+    const names = core.getExerciseLibrary().map((l) => l.name);
+    assertTrue(names.indexOf('Back Squat') >= 0 && names.indexOf('Goblet Squat') >= 0, names.join());
+  });
+
+  test('a Session can still be started from the new plan after accepting', async () => {
+    const { core } = setup(GOOD);
+    await core.proposePlan({});
+    core.acceptPendingPlan();
+    const s = core.startSession(core.getWorkoutPlan().days[1].id);
+    assertEqual(s.dayName, 'Lower');
+  });
+
+  test('cancelling drops the proposal and changes nothing', async () => {
+    const { core } = setup(GOOD);
+    const before = core.getWorkoutPlan();
+    await core.proposePlan({});
+    core.cancelPendingPlan();
+    assertEqual(core.getPendingPlan(), null);
+    assertEqual(core.getWorkoutPlan(), before);
+    assertEqual(core.canUndoPlanReplacement(), false);
+  });
+
+  test('Undo restores the previous plan exactly, once', async () => {
+    const { core } = setup(GOOD);
+    const before = core.getWorkoutPlan();
+    assertEqual(core.canUndoPlanReplacement(), false);
+    await core.proposePlan({});
+    core.acceptPendingPlan();
+    assertEqual(core.canUndoPlanReplacement(), true);
+    core.undoPlanReplacement();
+    assertEqual(core.getWorkoutPlan(), before);
+    assertEqual(core.canUndoPlanReplacement(), false);
+    let threw = false;
+    try { core.undoPlanReplacement(); } catch (e) { threw = true; }
+    assertTrue(threw, 'a second Undo has nothing to restore');
+  });
+
+  test('one level of undo: accepting twice keeps only the plan before the latest replacement', async () => {
+    const second = { days: [{ name: 'Third', exercises: [{ name: 'Leg Press', sets: 3, reps: 12, weight: 100 }] }] };
+    const { core } = setup((req, n) => (n === 1 ? GOOD : second));
+    await core.proposePlan({}); core.acceptPendingPlan();
+    const afterFirst = core.getWorkoutPlan();
+    await core.proposePlan({}); core.acceptPendingPlan();
+    core.undoPlanReplacement();
+    assertEqual(core.getWorkoutPlan(), afterFirst);
+    assertEqual(core.canUndoPlanReplacement(), false);
+  });
+
+  test('Undo is offered only while the plan is still the one Claude gave; editing it afterwards withdraws Undo', async () => {
+    const { core } = setup(GOOD);
+    await core.proposePlan({});
+    core.acceptPendingPlan();
+    core.addWorkoutDay('Extra');
+    assertEqual(core.canUndoPlanReplacement(), false, 'later edits would be lost by undo');
+  });
+
+  test('the previous plan and Undo survive reopening the app', async () => {
+    const { storage, core } = setup(GOOD);
+    const before = core.getWorkoutPlan();
+    await core.proposePlan({});
+    core.acceptPendingPlan();
+    const reopened = GymLog.createCore({ storage, assistant: fakeAssistant(GOOD) });
+    assertEqual(reopened.canUndoPlanReplacement(), true);
+    reopened.undoPlanReplacement();
+    assertEqual(reopened.getWorkoutPlan(), before);
+  });
 })();
