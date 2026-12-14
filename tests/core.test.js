@@ -5,7 +5,7 @@ test('a first-time user gets a starter Workout Plan of Push, Pull and Legs', () 
   const plan = newCore().getWorkoutPlan();
   assertEqual(plan.days.map((d) => d.name), ['Push', 'Pull', 'Legs']);
   const push = plan.days[0];
-  assertEqual(push.exercises[0], { name: 'Bench Press', sets: 3, reps: 8, weight: 135 });
+  assertEqual(push.exercises[0], { id: 'ex-bench-press', name: 'Bench Press', sets: 3, reps: 8, weight: 135 });
 });
 
 test('the Workout Plan is kept when the core is re-created on the same storage', () => {
@@ -19,4 +19,14 @@ test('changing a returned plan does not change the stored Workout Plan', () => {
   const core = newCore();
   core.getWorkoutPlan().days[0].name = 'Hacked';
   assertEqual(core.getWorkoutPlan().days[0].name, 'Push');
+});
+
+test('every Workout Day and Exercise has a unique stable id that is not its name', () => {
+  const plan = newCore().getWorkoutPlan();
+  const dayIds = plan.days.map((d) => d.id);
+  const exIds = plan.days.flatMap((d) => d.exercises.map((e) => e.id));
+  assertTrue(dayIds.every(Boolean) && exIds.every(Boolean), 'every day and exercise has an id');
+  assertEqual(new Set(dayIds).size, dayIds.length);
+  assertEqual(new Set(exIds).size, exIds.length);
+  assertTrue(plan.days[0].id !== plan.days[0].name, 'a day id is not its name');
 });

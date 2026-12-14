@@ -4,14 +4,18 @@
 window.GymLog = window.GymLog || {};
 (function () {
   const PLAN_KEY = 'workoutPlan';
-  const ex = (name, sets, reps, weight) => ({ name, sets, reps, weight });
+  // Identity: every Workout Day and Exercise carries a stable opaque `id`. Names are labels and may change;
+  // anything that must survive a rename (Sessions, history) refers to the id, never the name.
+  const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const ex = (name, sets, reps, weight) => ({ id: 'ex-' + slug(name), name, sets, reps, weight });
+  const day = (name, exercises) => ({ id: 'day-' + slug(name), name, exercises });
 
   function starterPlan() {
     return {
       days: [
-        { name: 'Push', exercises: [ex('Bench Press', 3, 8, 135), ex('Overhead Press', 3, 10, 75), ex('Incline DB Press', 3, 10, 50), ex('Triceps Pushdown', 3, 12, 40)] },
-        { name: 'Pull', exercises: [ex('Barbell Row', 3, 8, 115), ex('Lat Pulldown', 3, 10, 110), ex('Face Pull', 3, 15, 35), ex('Biceps Curl', 3, 12, 30)] },
-        { name: 'Legs', exercises: [ex('Back Squat', 3, 6, 185), ex('Romanian Deadlift', 3, 8, 155), ex('Leg Press', 3, 12, 270), ex('Calf Raise', 3, 15, 120)] },
+        day('Push', [ex('Bench Press', 3, 8, 135), ex('Overhead Press', 3, 10, 75), ex('Incline DB Press', 3, 10, 50), ex('Triceps Pushdown', 3, 12, 40)]),
+        day('Pull', [ex('Barbell Row', 3, 8, 115), ex('Lat Pulldown', 3, 10, 110), ex('Face Pull', 3, 15, 35), ex('Biceps Curl', 3, 12, 30)]),
+        day('Legs', [ex('Back Squat', 3, 6, 185), ex('Romanian Deadlift', 3, 8, 155), ex('Leg Press', 3, 12, 270), ex('Calf Raise', 3, 15, 120)]),
       ],
     };
   }
