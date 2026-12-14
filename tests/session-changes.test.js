@@ -77,4 +77,31 @@
     try { core.swapSessionExercise('ex-bench-press', { name: 'Dips' }); } catch (e) { threw = true; }
     assertTrue(threw);
   });
+
+  test('a skipped Exercise is flagged, can be undone, and drops out of Exercises done', () => {
+    const core = mk();
+    const s0 = core.startSession('day-push');
+    core.logSet('ex-bench-press', 135, 8);
+    core.skipSessionExercise('ex-overhead-press');
+    let s = core.getActiveSession();
+    assertEqual(byId(s, 'ex-overhead-press').skipped, true);
+    assertEqual(byId(s, 'ex-bench-press').skipped, undefined);
+    assertEqual(s.exercises.length, 4);
+    assertEqual(core.getSessionSummary(s0.id).exercisesDone, 1);
+    core.unskipSessionExercise('ex-overhead-press');
+    assertEqual(byId(core.getActiveSession(), 'ex-overhead-press').skipped, undefined);
+  });
+
+  test('an Exercise with logged Sets cannot be skipped, and a skipped Exercise cannot be logged', () => {
+    const core = mk();
+    core.startSession('day-push');
+    core.logSet('ex-bench-press', 135, 8);
+    let a = false, b = false;
+    try { core.skipSessionExercise('ex-bench-press'); } catch (e) { a = true; }
+    core.skipSessionExercise('ex-overhead-press');
+    try { core.logSet('ex-overhead-press', 75, 10); } catch (e) { b = true; }
+    assertTrue(a, 'skip with Sets refused');
+    assertTrue(b, 'log on skipped refused');
+    assertEqual(byId(core.getActiveSession(), 'ex-overhead-press').sets, []);
+  });
 })();

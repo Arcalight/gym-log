@@ -69,7 +69,10 @@
       logSet(exerciseId, weight, reps) {
         if (!(typeof weight === 'number' && weight >= 0 && isFinite(weight))) throw new Error('Weight must be a number of pounds');
         if (!(Number.isInteger(reps) && reps >= 1)) throw new Error('Reps must be a whole number of at least 1');
-        return mutate(exerciseId, (e) => e.sets.push({ weight, reps }));
+        return mutate(exerciseId, (e) => {
+          if (e.skipped) throw new Error('This Exercise is skipped; undo the skip first');
+          e.sets.push({ weight, reps });
+        });
       },
       undoLastSet(exerciseId) {
         return mutate(exerciseId, (e) => e.sets.pop());

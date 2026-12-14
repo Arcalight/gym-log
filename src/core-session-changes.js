@@ -76,6 +76,17 @@
         });
         keepLibrary(r);
       },
+      // Skip needs no Sets (a skipped Exercise has none); undo with unskipSessionExercise.
+      skipSessionExercise(exerciseId) {
+        change((session) => {
+          const e = find(session, exerciseId);
+          if (e.sets.length) throw new Error('Undo its Sets before skipping this Exercise');
+          e.skipped = true;
+        });
+      },
+      unskipSessionExercise(exerciseId) {
+        change((session) => { delete find(session, exerciseId).skipped; });
+      },
     };
   });
 })();
