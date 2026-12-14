@@ -36,4 +36,25 @@
     assertEqual(r.status, 'ok');
     assertEqual(r.proposal.days[0].name, 'Day {A}');
   });
+
+  function assertNothingChanged(core, before, r, kind, words) {
+    assertEqual([r.status, r.kind], ['error', kind]);
+    assertTrue(words.test(r.message), 'message was: ' + r.message);
+    assertEqual(core.getWorkoutPlan(), before);
+    assertEqual(core.getPendingPlan(), null);
+  }
+
+  test('an empty paste or text with no plan in it changes nothing and says no plan was found', () => {
+    const { core } = setup();
+    const before = core.getWorkoutPlan();
+    assertNothingChanged(core, before, core.pastePlan('   '), 'no-plan', /nothing was pasted/i);
+    assertNothingChanged(core, before, core.pastePlan('I cannot help with that, sorry.'), 'no-plan', /no plan found/i);
+  });
+
+  test('broken JSON changes nothing and says the plan could not be read', () => {
+    const { core } = setup();
+    const before = core.getWorkoutPlan();
+    const cutOff = JSON.stringify(GOOD).slice(0, 60);
+    assertNothingChanged(core, before, core.pastePlan('```json\n' + cutOff), 'unreadable', /cut off|incomplete|could not be read/i);
+  });
 })();

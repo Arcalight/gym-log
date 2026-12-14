@@ -22,9 +22,19 @@
     return found;
   }
 
+  const EMPTY = 'Nothing was pasted. Paste the whole reply from your AI, then try again.';
+  const MESSAGES = {
+    'no-plan': 'No plan found in what you pasted. Copy the AI\'s whole reply, including the part in curly braces { }, and paste it again.',
+    unreadable: 'A plan was found but it could not be read, so nothing was changed. The reply may have been cut off: ask the AI to send the whole plan again, as JSON only.',
+  };
+  const fail = (kind, message) => ({ status: 'error', kind, message: message || MESSAGES[kind] });
+
   GymLog.registerCoreModule('assistant-paste', (ctx) => ({
     pastePlan(text) {
-      const objects = jsonObjects(String(text));
+      const s = String(text == null ? '' : text);
+      if (!s.trim()) return fail('no-plan', EMPTY);
+      const objects = jsonObjects(s);
+      if (!objects.length) return fail(s.includes('{') ? 'unreadable' : 'no-plan');
       const raw = objects.find((o) => o && Array.isArray(o.days)) || objects[0];
       return { status: 'ok', proposal: ctx.proposeFromObject(raw) };
     },
