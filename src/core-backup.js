@@ -14,6 +14,7 @@
     workoutPlan: 'workoutPlan',
     exerciseLibrary: 'exerciseLibrary',
     sessions: 'sessions',
+    exerciseGuides: 'exerciseGuides', // guides Claude wrote, keyed by normalized Exercise name (core-guides.js)
   };
 
   const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -23,7 +24,11 @@
   const each = (list, fn) => Array.isArray(list) && list.every(fn);
 
   const target = (t) => isObj(t) && posInt(t.sets) && posInt(t.reps) && num0(t.weight);
+  const guideText = (v) => typeof v === 'string' && v.trim().length > 0;
+  const guideList = (v) => Array.isArray(v) && v.length > 0 && v.every(guideText);
   const validators = {
+    exerciseGuides: (v) => isObj(v) && Object.keys(v).every((k) => isObj(v[k]) && guideText(v[k].equipment) && guideText(v[k].setup) &&
+      guideText(v[k].easier) && guideList(v[k].steps) && guideList(v[k].mistakes)),
     profile: (v) => isObj(v) && (v.equipment === undefined || each(v.equipment, (e) => typeof e === 'string')) && (v.background === undefined || isObj(v.background)),
     claudeModel: (v) => isStr(v),
     workoutPlan: (v) => isObj(v) && each(v.days, (d) => isObj(d) && isStr(d.id) && isStr(d.name) &&
@@ -36,7 +41,7 @@
       v.filter((s) => s.status === 'active').length <= 1,
   };
   // Keys that may legitimately be absent (never saved yet) and so are exported as null.
-  const OPTIONAL = { profile: 1, claudeModel: 1, exerciseLibrary: 1, sessions: 1 };
+  const OPTIONAL = { profile: 1, claudeModel: 1, exerciseLibrary: 1, sessions: 1, exerciseGuides: 1 };
 
   const fail = (message) => ({ ok: false, message });
 
@@ -61,6 +66,7 @@
       if (!isObj(file.data)) return fail('The backup has no data section. Nothing was changed.');
       for (const name of Object.keys(BACKUP_KEYS)) {
         const v = file.data[name];
+        if (v === undefined && name === 'exerciseGuides') continue; // backups made before guides existed
         if (v === undefined) return fail('The backup is missing "' + name + '". Nothing was changed.');
         if (v === null && OPTIONAL[name]) continue;
         if (!validators[name](v)) return fail('The backup has a damaged "' + name + '" section. Nothing was changed.');
