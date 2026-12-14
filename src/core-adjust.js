@@ -8,16 +8,16 @@
   const whole = (v, max) => Number.isInteger(v) && v >= 1 && v <= max;
   const RECENT_SESSIONS = 5, SESSIONS_KEY = 'sessions', LIB_KEY = 'exerciseLibrary', HISTORY_KEY = 'workoutDayHistory';
   const MESSAGES = {
-    'no-key': 'Add your Anthropic API key in Settings (the person icon, top right) to adjust a workout with Claude.',
+    'no-key': 'Add your Anthropic API key in Settings (the person icon, top right) to adjust a Workout Day with Claude.',
     auth: 'Claude did not accept your API key. Check it in Settings (the person icon, top right): it may be mistyped, revoked, or out of credit.',
     'rate-limit': 'Claude is busy or you have reached a usage limit. Wait a minute and try again.',
     server: 'Claude is having trouble right now. Nothing was changed. Try again later.',
-    network: 'Could not reach Claude. You may be offline: connect to the internet and try again. Your workout is unchanged.',
-    refused: 'Claude declined to adjust this workout. Try rewording what you need, then try again.',
+    network: 'Could not reach Claude. You may be offline: connect to the internet and try again. Your Workout Day is unchanged.',
+    refused: 'Claude declined to adjust this Workout Day. Try rewording what you need, then try again.',
     'cut-off': 'The answer was too long for Claude to finish. Try again, or ask for something simpler.',
     'bad-response': 'Claude sent back something this app could not read, so nothing was changed. Try again.',
     unknown: 'Something went wrong talking to Claude, so nothing was changed. Try again.',
-    invalid: 'Claude sent back a workout this app could not use, so nothing was changed. Try again, or word your request differently.',
+    invalid: 'Claude sent back a Workout Day this app could not use, so nothing was changed. Try again, or word your request differently.',
   };
   const fail = (kind) => ({ status: 'error', kind, message: MESSAGES[kind] });
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
@@ -51,6 +51,7 @@
   GymLog.registerCoreModule('adjust', (ctx) => {
     const P = () => GymLog.assistantPromptsAdjust;
     let pending = null;
+    ctx.onDataReplaced.push(() => { pending = null; });
 
     // The Exercises being adjusted: the active Session's (if any) else the Workout Day's.
     function context(dayId) {

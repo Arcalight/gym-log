@@ -38,6 +38,8 @@ window.GymLog = window.GymLog || {};
 
     const ctx = {
       storage, assistant, copy, newId,
+      // Modules that hold in-memory proposals push a function here; importBackup calls them all so nothing stale outlives an import.
+      onDataReplaced: [],
       getPlan: () => copy(plan),
       savePlan: (next) => { plan = copy(next); storage.write(PLAN_KEY, plan); },
     };

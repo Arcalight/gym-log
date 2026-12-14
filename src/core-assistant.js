@@ -28,7 +28,7 @@
   // Returns { plan: { days: [{ name, exercises: [{ name, sets, reps, weight }] }] } } or { problem: 'plain-language reason' } when the reply is not usable.
   function validatePlan(raw) {
     const bad = (problem) => ({ problem });
-    if (!raw || !Array.isArray(raw.days) || raw.days.length < 1) return bad('The plan has no workout days.');
+    if (!raw || !Array.isArray(raw.days) || raw.days.length < 1) return bad('The plan has no Workout Days.');
     if (raw.days.length > LIMITS.days) return bad('The plan has ' + raw.days.length + ' days. A plan can have at most ' + LIMITS.days + '.');
     const days = [];
     for (let i = 0; i < raw.days.length; i++) {
@@ -58,6 +58,7 @@
 
   GymLog.registerCoreModule('assistant', (ctx) => {
     let pending = null;
+    ctx.onDataReplaced.push(() => { pending = null; });
     const clean = (s) => String(s == null ? '' : s).trim();
 
     // The last few finished Sessions: the heaviest Set of each Exercise that has Sets.

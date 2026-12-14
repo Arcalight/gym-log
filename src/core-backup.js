@@ -5,6 +5,7 @@
    On success it replaces all backed-up data (including any active Session) and leaves the API key alone. */
 (function () {
   const VERSION = 1;
+  const UNDO_KEY = 'planUndo'; // plan-replacement Undo (core-assistant.js); deliberately not backed up
   // THE list of what a backup contains. Future tickets that add stored data (e.g. Schedule, Claude plan
   // history) MUST add their storage key here, with a check in `validators` below, or it is lost on restore.
   // name in the file -> storage key. 'workoutPlan' goes through ctx.savePlan (the core caches the plan).
@@ -24,6 +25,16 @@
   const num0 = (v) => typeof v === 'number' && isFinite(v) && v >= 0;
   const each = (list, fn) => Array.isArray(list) && list.every(fn);
 
+  const optNum = (v) => v === undefined || v === null || num0(v);
+  const optStr = (v) => v === undefined || v === null || typeof v === 'string';
+  const validProfile = (v) => isObj(v) &&
+    ['age', 'weightLb', 'heightIn', 'timePerWorkoutMin'].every((k) => optNum(v[k])) &&
+    ['sex', 'goal', 'injuries'].every((k) => optStr(v[k])) &&
+    (v.trainingFrequency === undefined || v.trainingFrequency === null || isObj(v.trainingFrequency)) &&
+    (v.equipment === undefined || each(v.equipment, (e) => typeof e === 'string')) &&
+    // background values are text, or a number (years trained), or empty
+    (v.background === undefined || (isObj(v.background) && Object.keys(v.background).every((k) => optStr(v.background[k]) || num0(v.background[k]))));
+
   const target = (t) => isObj(t) && posInt(t.sets) && posInt(t.reps) && num0(t.weight);
   const guideText = (v) => typeof v === 'string' && v.trim().length > 0;
   const guideList = (v) => Array.isArray(v) && v.length > 0 && v.every(guideText);
@@ -31,7 +42,7 @@
     workoutDayHistory: (v) => each(v, (h) => isObj(h) && isStr(h.dayId) && typeof h.replacedAt === 'number' && isFinite(h.replacedAt) && isObj(h.previous) && isObj(h.applied)),
     exerciseGuides: (v) => isObj(v) && Object.keys(v).every((k) => isObj(v[k]) && guideText(v[k].equipment) && guideText(v[k].setup) &&
       guideText(v[k].easier) && guideList(v[k].steps) && guideList(v[k].mistakes)),
-    profile: (v) => isObj(v) && (v.equipment === undefined || each(v.equipment, (e) => typeof e === 'string')) && (v.background === undefined || isObj(v.background)),
+    profile: validProfile,
     claudeModel: (v) => isStr(v),
     workoutPlan: (v) => isObj(v) && each(v.days, (d) => isObj(d) && isStr(d.id) && isStr(d.name) &&
       each(d.exercises, (x) => isObj(x) && isStr(x.id) && isStr(x.name) && target(x))),
@@ -39,7 +50,7 @@
     sessions: (v) => each(v, (s) => isObj(s) && isStr(s.id) && (s.status === 'active' || s.status === 'finished') &&
       typeof s.startedAt === 'number' && isStr(s.dayId) && typeof s.dayName === 'string' &&
       each(s.exercises, (e) => isObj(e) && isStr(e.exerciseId) && typeof e.name === 'string' && target(e.target) &&
-        each(e.sets, (st) => isObj(st) && num0(st.weight) && num0(st.reps)))) &&
+        each(e.sets, (st) => isObj(st) && num0(st.weight) && posInt(st.reps)))) &&
       v.filter((s) => s.status === 'active').length <= 1,
   };
   // Keys that may legitimately be absent (never saved yet) and so are exported as null.
@@ -86,6 +97,9 @@
         try { apply(old); } catch (e2) { /* nothing more we can do */ }
         return fail('Could not save the backup (is the phone out of space?). Your previous data was kept.');
       }
+      // Proposals and Undo that pointed at the old data must not outlive it (none of them are part of a backup).
+      ctx.storage.write(UNDO_KEY, null);
+      ctx.onDataReplaced.forEach((fn) => fn());
       return { ok: true };
     },
   }));
