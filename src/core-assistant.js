@@ -70,6 +70,9 @@
       });
       return { text, includesRecentResults: recent.length > 0 };
     }
+    // Shared with core-assistant-paste.js (same ctx object): the one validator and the one pending-plan path.
+    ctx.proposeFromObject = (raw) => { const plan = validPlan(raw); if (!plan) return null; pending = plan; return ctx.copy(plan); };
+    ctx.planRequest = request;
     return {
       async proposePlan(opts) {
         if (!ctx.storage.read(API_KEY_KEY)) return fail('no-key');
