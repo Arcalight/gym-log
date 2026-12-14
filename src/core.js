@@ -31,13 +31,13 @@ window.GymLog = window.GymLog || {};
   let idCounter = 0;
   const newId = (prefix) => (prefix || 'id') + '-' + Date.now().toString(36) + '-' + (idCounter++).toString(36) + Math.random().toString(36).slice(2, 6);
 
-  GymLog.createCore = function ({ storage }) {
+  GymLog.createCore = function ({ storage, assistant }) {
     if (!storage) throw new Error('createCore needs a storage adapter');
     let plan = storage.read(PLAN_KEY);
     if (!plan) { plan = starterPlan(); storage.write(PLAN_KEY, plan); }
 
     const ctx = {
-      storage, copy, newId,
+      storage, assistant, copy, newId,
       getPlan: () => copy(plan),
       savePlan: (next) => { plan = copy(next); storage.write(PLAN_KEY, plan); },
     };
