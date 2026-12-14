@@ -241,3 +241,6 @@ textarea.input, .field textarea { min-height: 88px; resize: vertical; }
 .guide-list { margin: var(--s1) 0 0; padding-left: var(--s5); }
 .guide-list li { margin-bottom: var(--s1); }
 .guide-note { margin-top: var(--s3); }
+
+/* Quick-option chips are buttons: keep them at the 44px tap minimum (docs/design.md). */
+.chips button.chip { min-height: 44px; }

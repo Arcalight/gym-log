@@ -4,6 +4,8 @@
 GymLog.ui.openAdjust = function (opts) {
   const core = GymLog.ui.core();
   const esc = GymLog.ui.esc;
+  // Exercise names open their Exercise Guide (ticket #13), so an unfamiliar suggestion can be checked before accepting.
+  const nameLink = (name) => (GymLog.ui.guideLink ? GymLog.ui.guideLink(name) : esc(name));
   const dayId = opts && opts.dayId;
   const quickOptions = GymLog.assistantPromptsAdjust.quick;
   let step = 'request', chosen = [], note = '', error = null, result = null, run = 0;
@@ -68,13 +70,13 @@ GymLog.ui.openAdjust = function (opts) {
   function drawPreview() {
     const c = result.changes, p = result.proposal;
     const rows = c.removed.map((x) => '<div class="list-row"><span class="grow">' + esc(x.name) + '</span><span class="badge">Removed</span></div>')
-      .concat(c.added.map((x) => '<div class="list-row"><span class="grow">' + esc(x.name) + '</span><span class="badge">Added</span></div>'))
-      .concat(c.changed.map((x) => '<div class="list-row"><span class="grow">' + esc(x.name) + '</span><span class="val">' + target(x.from) + ' &rarr; <b>' + target(x.to) + '</b></span></div>'));
+      .concat(c.added.map((x) => '<div class="list-row"><span class="grow">' + nameLink(x.name) + '</span><span class="badge">Added</span></div>'))
+      .concat(c.changed.map((x) => '<div class="list-row"><span class="grow">' + nameLink(x.name) + '</span><span class="val">' + target(x.from) + ' &rarr; <b>' + target(x.to) + '</b></span></div>'));
     body.innerHTML = errorBox() +
       '<p class="sub">Here is what Claude would change in ' + esc(p.name) + '. Weights are suggestions; you can edit them as you go. Nothing changes until you choose.</p>' +
       '<div class="section-label">What changed</div><div class="card"><div class="list">' + (rows.join('') || '<div class="sub">No changes.</div>') + '</div></div>' +
       '<div class="section-label">The proposed day</div><div class="card"><div class="list">' +
-      p.exercises.map((x) => '<div class="list-row"><span class="grow">' + esc(x.name) + '</span><span class="val"><b>' + target(x) + '</b></span></div>').join('') + '</div></div>' +
+      p.exercises.map((x) => '<div class="list-row"><span class="grow">' + nameLink(x.name) + '</span><span class="val"><b>' + target(x) + '</b></span></div>').join('') + '</div></div>' +
       '<button class="btn btn-primary btn-lg btn-block mt-3" id="adtoday">Use for today only</button>' +
       '<button class="btn btn-secondary btn-block mt-3" id="adperm">Make permanent</button>' +
       '<button class="btn btn-ghost btn-block mt-3" id="adcancel">Cancel</button>' +
