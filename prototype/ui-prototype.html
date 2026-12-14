@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PROTOTYPE – Gym Log UI variants (throwaway)</title>
+<!--
+  PROTOTYPE, throwaway. Question: "What should Gym Log look like on an iPhone?"
+  Three structurally different variants, switch with the bottom bar, ← → keys, or ?variant=A|B|C.
+  A "Stack"  – light, tab bar, list of cards (classic iOS)
+  B "Focus"  – dark, one exercise per screen, huge buttons, week strip
+  C "Board"  – dense grid, month calendar as home, table logging
+  All data is fake and lives in memory. Reload resets.
+-->
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#cfd3d9;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;display:flex;justify-content:center;padding:16px 0 90px}
+#phone{width:390px;height:780px;border-radius:38px;background:#000;padding:10px;box-shadow:0 20px 60px #0005}
+#app{width:100%;height:100%;border-radius:30px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+button{font:inherit;cursor:pointer;border:0}
+.scroll{flex:1;overflow:auto;padding:14px}
+#sw{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#111;color:#fff;border-radius:999px;padding:8px 14px;display:flex;gap:14px;align-items:center;font-size:14px;box-shadow:0 6px 24px #0008;z-index:99}
+#sw button{background:#333;color:#fff;border-radius:50%;width:32px;height:32px;font-size:16px}
+.push{--c:#e5533d}.pull{--c:#2f7de1}.legs{--c:#2fa36b}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c)}
+
+/* ---------- A: Stack (light) ---------- */
+.A{background:#f2f2f7;color:#111}
+.A .top{padding:14px 16px 6px;font-size:28px;font-weight:700}
+.A .card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px #0001}
+.A .sub{color:#6b6b73;font-size:13px}
+.A .big{background:#0a84ff;color:#fff;border-radius:12px;padding:14px;width:100%;font-size:17px;font-weight:600;margin-top:10px}
+.A .tabs{display:flex;border-top:1px solid #d6d6db;background:#fafafc}
+.A .tabs button{flex:1;padding:10px 0 14px;background:none;color:#8a8a90;font-size:11px}
+.A .tabs button.on{color:#0a84ff;font-weight:600}
+.A .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.A .chip{background:#e8f1ff;color:#0a58b8;border-radius:8px;padding:5px 9px;font-size:14px;font-weight:600}
+.A .chip.pr{background:#fff3cd;color:#8a6100}
+.A .row{display:flex;align-items:center;gap:8px;margin-top:6px}
+.A .st{display:flex;align-items:center;background:#f2f2f7;border-radius:10px}
+.A .st button{background:none;font-size:20px;width:34px;height:36px;color:#0a84ff}
+.A .st span{min-width:56px;text-align:center;font-weight:600}
+.A .log{background:#34c759;color:#fff;border-radius:10px;padding:9px 14px;font-weight:700;margin-left:auto}
+.A .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:13px}
+.A .cal div{padding:8px 0;border-radius:8px}
+.A .cal .ev{background:color-mix(in srgb,var(--c) 18%,#fff);font-weight:700}
+.A .cal .today{outline:2px solid #0a84ff}
+.A .cal .done{opacity:.5;text-decoration:line-through}
+
+/* ---------- B: Focus (dark) ---------- */
+.B{background:#0d0f12;color:#f4f5f7}
+.B .wk{display:flex;gap:6px;padding:16px 12px 4px}
+.B .wk div{flex:1;text-align:center;padding:8px 0;border-radius:12px;background:#171a20;font-size:11px;color:#8b93a1}
+.B .wk div b{display:block;font-size:17px;color:#f4f5f7;margin-top:2px}
+.B .wk .ev{border-bottom:3px solid var(--c)}
+.B .wk .today{background:#242a35}
+.B .hero{padding:22px 18px}
+.B .hero h1{font-size:44px;margin:4px 0 2px;color:var(--c)}
+.B .go{width:100%;background:var(--c);color:#fff;font-size:22px;font-weight:800;padding:20px;border-radius:20px;margin-top:14px}
+.B .ghost{background:#171a20;color:#cdd3de;border-radius:14px;padding:12px 16px;font-size:14px}
+.B .dots{display:flex;gap:6px;justify-content:center;padding:12px}
+.B .dots i{width:30px;height:5px;border-radius:3px;background:#2a303b}
+.B .dots i.on{background:var(--c)}
+.B .dots i.done{background:#5b6573}
+.B .exn{font-size:30px;font-weight:800;text-align:center;margin:6px 12px 2px}
+.B .meta{text-align:center;color:#8b93a1;font-size:14px}
+.B .dial{display:flex;align-items:center;justify-content:center;gap:12px;margin:14px 0}
+.B .dial button{width:64px;height:64px;border-radius:50%;background:#1f2430;color:#fff;font-size:30px}
+.B .dial .v{min-width:120px;text-align:center;font-size:52px;font-weight:800}
+.B .dial .v small{display:block;font-size:12px;color:#8b93a1;font-weight:500}
+.B .logbig{margin:6px 16px;background:#fff;color:#000;font-size:22px;font-weight:800;padding:18px;border-radius:18px;width:calc(100% - 32px)}
+.B .setl{display:flex;justify-content:space-between;padding:10px 20px;border-bottom:1px solid #1e232c;font-size:18px}
+.B .nav{display:flex;gap:10px;padding:10px 16px}
+.B .nav button{flex:1}
+.B .num{font-size:40px;font-weight:800}
+
+/* ---------- C: Board (dense) ---------- */
+.C{background:#fff;color:#111;font-size:14px}
+.C .seg{display:flex;margin:10px;border:2px solid #111;border-radius:8px;overflow:hidden}
+.C .seg button{flex:1;background:#fff;padding:8px;font-weight:700}
+.C .seg button.on{background:#111;color:#fff}
+.C .mcal{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid #111;border-left:1px solid #111}
+.C .mcal div{border-right:1px solid #111;border-bottom:1px solid #111;min-height:54px;padding:3px;font-size:11px}
+.C .mcal .h{min-height:0;background:#111;color:#fff;text-align:center}
+.C .mcal .ev{background:color-mix(in srgb,var(--c) 14%,#fff)}
+.C .mcal .ev b{display:block;color:var(--c);font-size:12px;margin-top:2px}
+.C .mcal .today{outline:3px solid #111;outline-offset:-3px}
+.C table{width:100%;border-collapse:collapse}
+.C th,.C td{border:1px solid #111;padding:6px 4px;text-align:center;font-size:13px}
+.C th{background:#111;color:#fff}
+.C td.name{text-align:left;font-weight:700;width:34%}
+.C tr.sel td{background:#fff6cc}
+.C td.empty{color:#bbb}
+.C .bar{border-top:2px solid #111;padding:8px 10px;background:#fafafa}
+.C .bar .r{display:flex;align-items:center;gap:6px}
+.C .bar button{background:#111;color:#fff;border-radius:6px;padding:8px 11px;font-weight:700}
+.C .bar .lg{margin-left:auto;background:#1a7f37}
+.C .bar .v{font-weight:800;min-width:60px;text-align:center}
+.C .pill{display:inline-block;border:2px solid var(--c);color:var(--c);border-radius:6px;padding:1px 6px;font-weight:800}
+.C .list div{display:flex;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #ddd}
+</style>
+</head>
+<body>
+<div id="phone"><div id="app"></div></div>
+<div id="sw"><button id="prev">‹</button><span id="lbl"></span><button id="next">›</button><button id="rst" title="Reset demo" style="width:auto;border-radius:16px;padding:0 10px;font-size:12px">reset</button></div>
+
+<script>
+/* ---------- fake data ---------- */
+const mk=(n,ts,reps,w)=>({n,ts,reps,w,last:[[w,reps],[w,reps],[w,reps-1],[w,reps-1]].slice(0,ts),best:w+5});
+const DAYS={
+ Push:[mk('Bench Press',3,8,135),mk('Overhead Press',3,10,75),mk('Incline DB Press',3,10,50),mk('Triceps Pushdown',3,12,40)],
+ Pull:[mk('Barbell Row',3,8,115),mk('Lat Pulldown',3,10,110),mk('Face Pull',3,15,35),mk('Biceps Curl',3,12,30)],
+ Legs:[mk('Back Squat',3,6,185),mk('Romanian Deadlift',3,8,155),mk('Leg Press',3,12,270),mk('Calf Raise',3,15,120)]};
+const ORDER=['Push','Pull','Legs'];
+const VARS={A:'Stack',B:'Focus',C:'Board'};
+const DAY=864e5, today=new Date(); today.setHours(0,0,0,0);
+const dayName=d=>{const diff=Math.round((d-today)/DAY);return(diff%2===0&&diff>=-6)?ORDER[((diff/2)%3+3)%3]:null};
+const cls=n=>n?n.toLowerCase():'';
+const DOW=['S','M','T','W','T','F','S'];
+
+/* ---------- state ---------- */
+let S;
+function fresh(){const ex=DAYS.Push;S={v:new URLSearchParams(location.search).get('variant')||'A',tab:'home',day:'Push',started:false,done:false,cur:0,
+ sets:ex.map(()=>[]),draft:ex.map(e=>({w:e.w,r:e.reps})),t0:0}}
+fresh();
+const exs=()=>DAYS[S.day];
+const volume=()=>S.sets.flat().reduce((a,[w,r])=>a+w*r,0);
+const prevVol=()=>exs().reduce((a,e)=>a+e.last.reduce((b,[w,r])=>b+w*r,0),0);
+const prs=()=>exs().map((e,i)=>({e,w:Math.max(0,...S.sets[i].map(s=>s[0]))})).filter(x=>x.w>x.e.best);
+const nSets=()=>S.sets.flat().length;
+const lastStr=e=>e.last.map(([w,r])=>w+'×'+r).join('  ');
+
+/* ---------- actions ---------- */
+document.addEventListener('click',ev=>{
+ const t=ev.target.closest('[data-a]');if(!t)return;
+ const [a,x,y]=t.dataset.a.split(':');const i=+x;
+ if(a==='tab'){S.tab=x;S.done=false}
+ if(a==='start'){S.started=true;S.done=false;S.t0=Date.now();S.cur=0;S.tab='session'}
+ if(a==='sel'||a==='cur')S.cur=i;
+ if(a==='w')S.draft[i].w=Math.max(0,S.draft[i].w+(+y));
+ if(a==='r')S.draft[i].r=Math.max(0,S.draft[i].r+(+y));
+ if(a==='log'){S.sets[i].push([S.draft[i].w,S.draft[i].r])}
+ if(a==='undo'){S.sets[i].pop()}
+ if(a==='finish'){S.done=true;S.started=false;S.tab='summary'}
+ render();
+});
+function setVar(v){if(!VARS[v])return;S.v=v;const u=new URL(location);u.searchParams.set('variant',v);history.replaceState(null,'',u);render()}
+const keys=Object.keys(VARS);
+const step=d=>setVar(keys[(keys.indexOf(S.v)+d+keys.length)%keys.length]);
+prev.onclick=()=>step(-1);next.onclick=()=>step(1);rst.onclick=()=>{const v=S.v;fresh();S.v=v;render()};
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+
+/* ---------- shared bits ---------- */
+function monthCells(){const y=today.getFullYear(),m=today.getMonth(),first=new Date(y,m,1),n=new Date(y,m+1,0).getDate();const out=[];
+ for(let i=0;i<first.getDay();i++)out.push(null);
+ for(let d=1;d<=n;d++){const dt=new Date(y,m,d);out.push({d,dt,name:dayName(dt),diff:Math.round((dt-today)/DAY)})}return out}
+const monthTitle=()=>today.toLocaleString('en-US',{month:'long',year:'numeric'});
+function upcoming(n){const o=[];for(let k=0;o.length<n;k++){const d=new Date(+today+2*k*DAY);o.push({d,name:ORDER[k%3]})}return o}
+const fd=d=>d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+function summaryStats(){const p=prs(),dv=volume()-prevVol();return{mins:Math.max(1,Math.round((Date.now()-S.t0)/60000)),
+ exDone:S.sets.filter(s=>s.length).length,sets:nSets(),vol:volume(),p,dv}}
+
+/* ======================= VARIANT A: Stack ======================= */
+function A(){
+ const ex=exs();let body='';
+ if(S.tab==='home'){const up=upcoming(3);
+  body=`<div class="top">Today</div><div class="scroll">
+  <div class="card ${cls(S.day)}"><div class="sub">UP NEXT · last session 2 days ago</div>
+   <div style="font-size:26px;font-weight:700;margin:4px 0"><span class="dot"></span> ${S.day}</div>
+   ${ex.map(e=>`<div class="row"><span>${e.n}</span><span class="sub" style="margin-left:auto">${e.ts}×${e.reps}</span></div>`).join('')}
+   <button class="big" data-a="start">${S.started?'Resume':'Start'} ${S.day}</button>
+   <div class="sub" style="margin-top:8px;text-align:center">Choose another day ›</div></div>
+  <div class="card"><b>Coming up</b>${up.map(u=>`<div class="row ${cls(u.name)}"><span class="dot"></span>${fd(u.d)}<span style="margin-left:auto">${u.name}</span></div>`).join('')}</div></div>`}
+ if(S.tab==='cal'){const cells=monthCells();
+  body=`<div class="top">${monthTitle()}</div><div class="scroll"><div class="card"><div class="cal">${DOW.map(d=>`<div class="sub">${d}</div>`).join('')}
+  ${cells.map(c=>c?`<div class="${c.name?'ev '+cls(c.name):''} ${c.diff===0?'today':''} ${c.diff<0&&c.name?'done':''}" ${c.name?`style="color:var(--c)"`:''}>${c.d}${c.name?`<div style="font-size:10px;padding:0">${c.name}</div>`:''}</div>`:'<div></div>').join('')}</div></div>
+  <div class="sub">Projected from your plan · every other day. Missed days shift the schedule forward.</div></div>`}
+ if(S.tab==='hist'){const pts=[115,120,125,125,130,135,135],mx=140,mn=110;
+  const pl=pts.map((p,i)=>`${20+i*50},${100-(p-mn)/(mx-mn)*80}`).join(' ');
+  body=`<div class="top">History</div><div class="scroll"><div class="card"><b>Bench Press</b><div class="sub">Heaviest set per session (lb)</div>
+  <svg viewBox="0 0 340 110" width="100%"><polyline fill="none" stroke="#0a84ff" stroke-width="3" points="${pl}"/>${pts.map((p,i)=>`<circle cx="${20+i*50}" cy="${100-(p-mn)/(mx-mn)*80}" r="4" fill="#0a84ff"/>`).join('')}</svg>
+  <div class="sub">Personal Record: 140 lb</div></div>
+  ${['Overhead Press 80','Back Squat 195','Barbell Row 120'].map(x=>`<div class="card row"><span>${x.replace(/ \d+$/,'')}</span><b style="margin-left:auto">${x.match(/\d+$/)} lb</b></div>`).join('')}</div>`}
+ if(S.tab==='session'){
+  body=`<div class="top">${S.day}</div><div class="scroll">${ex.map((e,i)=>`<div class="card"><b>${e.n}</b> <span class="sub">target ${e.ts}×${e.reps}</span>
+   <div class="sub">Last time: ${lastStr(e)}</div>
+   <div class="chips">${S.sets[i].map(([w,r])=>`<span class="chip ${w>e.best?'pr':''}">${w}×${r}${w>e.best?' ★':''}</span>`).join('')||'<span class="sub">No sets yet</span>'}</div>
+   <div class="row"><div class="st"><button data-a="w:${i}:-5">−</button><span>${S.draft[i].w} lb</span><button data-a="w:${i}:5">+</button></div>
+   <div class="st"><button data-a="r:${i}:-1">−</button><span>${S.draft[i].r} reps</span><button data-a="r:${i}:1">+</button></div>
+   <button class="log" data-a="log:${i}">Log</button></div></div>`).join('')}
+   <button class="big" style="background:#111" data-a="finish">Finish workout</button></div>`}
+ if(S.tab==='summary'){const s=summaryStats();
+  body=`<div class="top">Nice work 💪</div><div class="scroll"><div class="card"><div class="row"><span>Duration</span><b style="margin-left:auto">${s.mins} min</b></div>
+  <div class="row"><span>Exercises</span><b style="margin-left:auto">${s.exDone}/${ex.length}</b></div><div class="row"><span>Sets</span><b style="margin-left:auto">${s.sets}</b></div>
+  <div class="row"><span>Volume</span><b style="margin-left:auto">${s.vol.toLocaleString()} lb</b></div>
+  <div class="row"><span>vs last ${S.day}</span><b style="margin-left:auto;color:${s.dv>=0?'#1a7f37':'#c62828'}">${s.dv>=0?'+':''}${s.dv.toLocaleString()} lb</b></div></div>
+  <div class="card"><b>Personal Records</b>${s.p.length?s.p.map(x=>`<div class="row">★ ${x.e.n}<b style="margin-left:auto">${x.w} lb</b></div>`).join(''):'<div class="sub">None this time</div>'}</div>
+  <button class="big" data-a="tab:home">Done</button></div>`}
+ const tabs=[['home','Today'],['cal','Calendar'],['hist','History']];
+ return `<div class="${S.day.toLowerCase()}" style="display:contents">${body}</div><div class="tabs">${tabs.map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-a="tab:${k}">${l}</button>`).join('')}${S.started?`<button class="${S.tab==='session'?'on':''}" data-a="tab:session">● Session</button>`:''}</div>`}
+
+/* ======================= VARIANT B: Focus ======================= */
+function B(){
+ const ex=exs();
+ const week=[...Array(7)].map((_,k)=>{const d=new Date(+today+(k-1)*DAY),n=dayName(d);return`<div class="${n?'ev '+cls(n):''} ${k===1?'today':''}" style="${n?'':''}">${DOW[d.getDay()]}<b>${d.getDate()}</b>${n?`<span style="color:var(--c)">${n.slice(0,3)}</span>`:'<span>rest</span>'}</div>`}).join('');
+ if(S.tab==='home'){
+  return `<div class="${cls(S.day)}" style="display:contents"><div class="wk">${week}</div>
+  <div class="scroll"><div class="hero"><div class="meta" style="text-align:left">UP NEXT · LAST SESSION 2 DAYS AGO</div><h1>${S.day}</h1>
+  <div class="meta" style="text-align:left">${ex.length} exercises · ${ex.map(e=>e.n).slice(0,2).join(', ')}…</div>
+  <button class="go" data-a="start">${S.started?'RESUME':'START'}</button>
+  <div style="display:flex;gap:8px;margin-top:12px"><button class="ghost" style="flex:1" data-a="tab:cal">Month ▾</button><button class="ghost" style="flex:1">Other day</button></div></div></div></div>`}
+ if(S.tab==='cal'){const cells=monthCells();
+  return `<div style="padding:16px 18px 4px;font-size:22px;font-weight:800">${monthTitle()}</div><div class="scroll">
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center">${cells.map(c=>c?`<div class="${c.name?cls(c.name):''}" style="padding:10px 0;border-radius:12px;background:${c.name?'color-mix(in srgb,var(--c) 30%,#0d0f12)':'#171a20'};opacity:${c.diff<0?.55:1};${c.diff===0?'outline:2px solid #fff':''}">${c.d}${c.name?`<div style="font-size:9px">${c.name}</div>`:''}</div>`:'<div></div>').join('')}</div>
+  <button class="ghost" style="margin-top:16px;width:100%" data-a="tab:home">Back</button></div>`}
+ if(S.tab==='session'){const i=S.cur,e=ex[i],d=S.draft[i];
+  return `<div class="${cls(S.day)}" style="display:contents"><div class="dots">${ex.map((_,k)=>`<i class="${k===i?'on':S.sets[k].length?'done':''}" data-a="cur:${k}"></i>`).join('')}</div>
+  <div class="scroll" style="padding:0"><div class="exn">${e.n}</div><div class="meta">Target ${e.ts}×${e.reps} · Last: ${lastStr(e)}</div>
+  <div class="dial"><button data-a="w:${i}:-5">−</button><div class="v">${d.w}<small>LB</small></div><button data-a="w:${i}:5">+</button></div>
+  <div class="dial"><button data-a="r:${i}:-1">−</button><div class="v">${d.r}<small>REPS</small></div><button data-a="r:${i}:1">+</button></div>
+  <button class="logbig" data-a="log:${i}">LOG SET ${S.sets[i].length+1}</button>
+  <div style="margin-top:8px">${S.sets[i].map(([w,r],k)=>`<div class="setl"><span>Set ${k+1}</span><b>${w} × ${r}${w>e.best?' ★ PR':''}</b></div>`).join('')}</div></div>
+  <div class="nav"><button class="ghost" data-a="cur:${Math.max(0,i-1)}">‹ Prev</button>${i<ex.length-1?`<button class="ghost" data-a="cur:${i+1}">Next ›</button>`:`<button class="ghost" style="background:var(--c);color:#fff" data-a="finish">Finish</button>`}</div></div>`}
+ if(S.tab==='summary'){const s=summaryStats();
+  return `<div class="scroll" style="padding:24px 18px"><div class="meta" style="text-align:left">WORKOUT COMPLETE</div><div style="font-size:40px;font-weight:800;margin-bottom:14px">${S.day} ✓</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${[['Volume',s.vol.toLocaleString()+' lb'],['Sets',s.sets],['Time',s.mins+' min'],['vs last',(s.dv>=0?'+':'')+s.dv.toLocaleString()]].map(([k,v])=>`<div style="background:#171a20;border-radius:16px;padding:14px"><div class="meta" style="text-align:left">${k}</div><div class="num" style="font-size:28px">${v}</div></div>`).join('')}</div>
+  <div style="margin-top:16px;font-weight:700">Personal Records</div>${s.p.length?s.p.map(x=>`<div class="setl"><span>★ ${x.e.n}</span><b>${x.w} lb</b></div>`).join(''):'<div class="meta" style="text-align:left;margin-top:6px">None this time</div>'}
+  <button class="go" style="background:#fff;color:#000" data-a="tab:home">DONE</button></div>`}
+}
+
+/* ======================= VARIANT C: Board ======================= */
+function C(){
+ const ex=exs();
+ const seg=`<div class="seg">${[['home','Calendar'],['session','Session'],['summary','Summary']].map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-a="${k==='session'&&!S.started?'start':k==='summary'&&!S.done?'tab:summary':'tab:'+k}">${l}</button>`).join('')}</div>`;
+ let body='';
+ if(S.tab==='home'){const cells=monthCells();const up=upcoming(4);
+  body=`<div style="padding:0 12px 6px;font-weight:800;font-size:18px">${monthTitle()}</div>
+  <div class="mcal">${DOW.map(d=>`<div class="h">${d}</div>`).join('')}${cells.map(c=>c?`<div class="${c.name?'ev '+cls(c.name):''} ${c.diff===0?'today':''}">${c.d}${c.name?`<b>${c.name}${c.diff<0?' ✓':''}</b>`:''}</div>`:'<div></div>').join('')}</div>
+  <div class="scroll" style="padding:10px 0 0"><div style="padding:0 12px 6px;font-weight:800">NEXT UP</div><div class="list">${up.map((u,k)=>`<div class="${cls(u.name)}"><span><span class="pill">${u.name}</span> ${fd(u.d)}</span>${k===0?`<button data-a="start" style="background:#111;color:#fff;border-radius:6px;padding:4px 10px;font-weight:700">${S.started?'Resume':'Start'}</button>`:'<span class="sub"> </span>'}</div>`).join('')}</div></div>`}
+ if(S.tab==='session'){const i=S.cur,e=ex[i],d=S.draft[i];
+  body=`<div class="scroll" style="padding:0"><table><tr><th>Exercise</th><th>Last</th><th colspan="4">Today (lb×reps)</th></tr>
+  ${ex.map((x,k)=>`<tr class="${k===i?'sel':''}" data-a="sel:${k}"><td class="name">${x.n}<div style="font-weight:400;font-size:11px">${x.ts}×${x.reps}</div></td><td style="font-size:11px">${x.last[0][0]}×${x.last[0][1]}</td>
+   ${[0,1,2,3].map(j=>{const s=S.sets[k][j];return s?`<td style="font-weight:700">${s[0]}×${s[1]}${s[0]>x.best?'★':''}</td>`:`<td class="empty">${j===S.sets[k].length?'＋':'·'}</td>`}).join('')}</tr>`).join('')}</table>
+  <div style="padding:12px;font-size:12px;color:#555">Tap a row to select it, set weight/reps below, tap Log.</div></div>
+  <div class="bar"><div style="font-weight:800;margin-bottom:6px">${e.n} — set ${S.sets[i].length+1}</div>
+  <div class="r"><button data-a="w:${i}:-5">−5</button><span class="v">${d.w} lb</span><button data-a="w:${i}:5">+5</button>
+  <button data-a="r:${i}:-1">−</button><span class="v">${d.r} reps</span><button data-a="r:${i}:1">+</button></div>
+  <div class="r" style="margin-top:8px"><button data-a="undo:${i}" style="background:#777">Undo</button><button data-a="finish" style="background:#b00020">Finish</button><button class="lg" data-a="log:${i}">LOG SET</button></div></div>`}
+ if(S.tab==='summary'){const s=summaryStats();
+  body=`<div class="scroll" style="padding:0"><table><tr><th colspan="2">${S.day} — ${S.done?'finished':'preview'}</th></tr>
+  ${[['Duration',s.mins+' min'],['Exercises',s.exDone+'/'+ex.length],['Total sets',s.sets],['Volume',s.vol.toLocaleString()+' lb'],['vs last '+S.day,(s.dv>=0?'+':'')+s.dv.toLocaleString()+' lb']].map(([k,v])=>`<tr><td class="name" style="width:50%">${k}</td><td><b>${v}</b></td></tr>`).join('')}
+  <tr><th colspan="2">Personal Records</th></tr>${s.p.length?s.p.map(x=>`<tr><td class="name">★ ${x.e.n}</td><td><b>${x.w} lb</b></td></tr>`).join(''):'<tr><td colspan="2">None this time</td></tr>'}</table></div>`}
+ return `<div class="${cls(S.day)}" style="display:contents">${seg}${body}</div>`}
+
+/* ---------- render ---------- */
+function render(){
+ const app=document.getElementById('app');app.className=S.v;
+ app.innerHTML={A,B,C}[S.v]();
+ document.getElementById('lbl').textContent=S.v+' ('+VARS[S.v]+')';
+}
+render();
+</script>
+</body>
+</html>

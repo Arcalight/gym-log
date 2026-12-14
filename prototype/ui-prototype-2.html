@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PROTOTYPE 2 – Gym Log (variant A + plan, profile, Claude flows) – throwaway</title>
+<!--
+  PROTOTYPE round 2, throwaway. Question: do the plan/edit/profile/Claude flows feel right on top of look A?
+  All Claude replies are FAKED (canned by keyword). Nothing is saved; reload resets.
+  Tabs: Today, Plan, Calendar, History. Person icon (top right) = Profile + Settings.
+  Active workout = banner above the tab bar (no 5th tab).
+-->
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#cfd3d9;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;display:flex;justify-content:center;padding:16px 0 70px}
+#phone{width:390px;height:780px;border-radius:38px;background:#000;padding:10px;box-shadow:0 20px 60px #0005}
+#app{width:100%;height:100%;border-radius:30px;overflow:hidden;position:relative;display:flex;flex-direction:column;background:#f2f2f7;color:#111}
+button{font:inherit;cursor:pointer;border:0}
+input,select,textarea{font:inherit;width:100%;padding:9px 10px;border:1px solid #d0d0d6;border-radius:9px;background:#fff}
+textarea{min-height:64px;resize:vertical}
+.scroll{flex:1;overflow:auto;padding:14px}
+.c0{--c:#e5533d}.c1{--c:#2f7de1}.c2{--c:#2fa36b}.c3{--c:#b05fd0}.c4{--c:#d99a1c}.c5{--c:#1aa6b7}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.top{padding:14px 16px 6px;font-size:28px;font-weight:700;display:flex;align-items:center}
+.top .me{margin-left:auto;width:34px;height:34px;border-radius:50%;background:#dfe3ea;font-size:17px}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px #0001}
+.sub{color:#6b6b73;font-size:13px}
+.big{background:#0a84ff;color:#fff;border-radius:12px;padding:14px;width:100%;font-size:17px;font-weight:600;margin-top:10px}
+.ghost{background:#e8f1ff;color:#0a58b8;border-radius:10px;padding:10px 12px;font-weight:600;font-size:14px}
+.ai{background:#efe6ff;color:#5a2db3}
+.link{background:none;color:#0a84ff;font-size:14px;padding:6px 0}
+.danger{color:#c62828;background:none}
+.tabs{display:flex;border-top:1px solid #d6d6db;background:#fafafc}
+.tabs button{flex:1;padding:10px 0 14px;background:none;color:#8a8a90;font-size:11px}
+.tabs button.on{color:#0a84ff;font-weight:600}
+.tabs i{display:block;font-style:normal;font-size:19px;margin-bottom:1px}
+.banner{background:#111;color:#fff;padding:10px 16px;display:flex;align-items:center;font-size:14px;gap:8px}
+.banner b{margin-left:auto;color:#6fd4ff}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{background:#e8f1ff;color:#0a58b8;border-radius:8px;padding:5px 9px;font-size:14px;font-weight:600}
+.chip.pr{background:#fff3cd;color:#8a6100}
+.opt{background:#fff;border:1px solid #d0d0d6;color:#333;border-radius:999px;padding:7px 12px;font-size:14px}
+.opt.on{background:#0a84ff;border-color:#0a84ff;color:#fff}
+.row{display:flex;align-items:center;gap:8px;margin-top:6px}
+.st{display:flex;align-items:center;background:#f2f2f7;border-radius:10px}
+.st button{background:none;font-size:20px;width:34px;height:36px;color:#0a84ff}
+.st span{min-width:50px;text-align:center;font-weight:600;font-size:15px}
+.st button{width:30px!important}.log{padding:9px 12px!important}
+.st.sm button{width:28px;height:30px;font-size:17px}.st.sm span{min-width:44px;font-size:13px}
+.log{background:#34c759;color:#fff;border-radius:10px;padding:9px 14px;font-weight:700;margin-left:auto}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:13px}
+.cal div{padding:8px 0;border-radius:8px}
+.cal .ev{background:color-mix(in srgb,var(--c) 18%,#fff);font-weight:700;color:var(--c)}
+.cal .today{outline:2px solid #0a84ff}
+.cal .done{opacity:.5;text-decoration:line-through}
+.menu{background:none;font-size:22px;color:#6b6b73;padding:0 4px;margin-left:auto}
+.skipped{opacity:.45}
+.back{position:absolute;inset:0;background:#0006;display:flex;align-items:flex-end;z-index:5}
+.panel{background:#f2f2f7;width:100%;max-height:88%;overflow:auto;border-radius:20px 20px 0 0;padding:16px}
+.panel h2{margin:0 0 4px;font-size:20px}
+.lbl{font-size:12px;color:#6b6b73;margin:10px 0 4px}
+.diff{font-size:14px;padding:4px 0}
+.diff .rm{color:#c62828;text-decoration:line-through}.diff .ad{color:#1a7f37;font-weight:600}
+.spin{text-align:center;padding:30px;color:#5a2db3;font-weight:600}
+.tag{font-size:11px;background:#efe6ff;color:#5a2db3;border-radius:6px;padding:2px 6px;font-weight:700}
+#rstw{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:#111;color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;z-index:99}
+</style>
+</head>
+<body>
+<div id="phone"><div id="app"></div></div>
+<button id="rstw" onclick="fresh();render()">reset demo</button>
+
+<script>
+/* ---------- data ---------- */
+let uid=0;
+const mk=(n,ts,reps,w)=>({id:++uid,n,ts,reps,w,last:[[w,reps],[w,reps],[w,reps-1],[w,reps-1]].slice(0,ts),best:w+5});
+const mkNew=(n)=>({id:++uid,n,ts:3,reps:10,w:45,last:[],best:null});
+const LIB=['Bench Press','Overhead Press','Incline DB Press','Triceps Pushdown','Barbell Row','Lat Pulldown','Face Pull','Biceps Curl','Back Squat','Romanian Deadlift','Leg Press','Calf Raise',
+ 'Dumbbell Bench Press','Machine Chest Press','Landmine Press','Cable Fly','Goblet Squat','Leg Curl','Seated Cable Row','Hammer Curl','Dumbbell Shoulder Press','Dumbbell Row','Push-Up','Plank','Hip Thrust'];
+function baseDays(){return{
+ Push:[mk('Bench Press',3,8,135),mk('Overhead Press',3,10,75),mk('Incline DB Press',3,10,50),mk('Triceps Pushdown',3,12,40)],
+ Pull:[mk('Barbell Row',3,8,115),mk('Lat Pulldown',3,10,110),mk('Face Pull',3,15,35),mk('Biceps Curl',3,12,30)],
+ Legs:[mk('Back Squat',3,6,185),mk('Romanian Deadlift',3,8,155),mk('Leg Press',3,12,270),mk('Calf Raise',3,15,120)]}}
+let DAYS=baseDays();
+const order=()=>Object.keys(DAYS);
+const cc=n=>'c'+(Math.max(0,order().indexOf(n))%6);
+const DAY=864e5,today=new Date();today.setHours(0,0,0,0);
+const dayName=d=>{const diff=Math.round((d-today)/DAY),o=order();return(diff%2===0&&diff>=-6&&o.length)?o[((diff/2)%o.length+o.length)%o.length]:null};
+const DOW=['S','M','T','W','T','F','S'];
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+
+/* ---------- state ---------- */
+let S;
+function fresh(){DAYS=baseDays();S={tab:'today',day:'Push',ov:null,started:false,done:false,t0:0,sets:{},draft:{},skipped:{},sheet:null,busy:false,prev:null,
+ how:null,planView:null,youTab:'profile',adj:{chips:[],text:''},res:null,libTarget:null,libQ:'',swapReason:'',swapSug:null,
+ build:{step:0,extra:'',feedback:'',plan:null,note:''},
+ key:'',model:'Sonnet 5.5',
+ p:{age:'',weight:'',height:'',sex:'',goal:'General fitness',freq:'Every other day',len:'60',equip:['Full gym'],injuries:'',exp:'Intermediate',years:'',lastTrained:'',cond:'Some fitness',notes:''}}}
+fresh();
+const exs=()=>S.ov||DAYS[S.day];
+const sets=e=>S.sets[e.id]||(S.sets[e.id]=[]);
+const draft=e=>S.draft[e.id]||(S.draft[e.id]={w:e.w,r:e.reps});
+const lastStr=e=>e.last.length?e.last.map(([w,r])=>w+'×'+r).join('  '):'New exercise, no history yet';
+const active=()=>exs().filter(e=>!S.skipped[e.id]);
+const volume=()=>exs().reduce((a,e)=>a+sets(e).reduce((b,[w,r])=>b+w*r,0),0);
+const prevVol=()=>active().reduce((a,e)=>a+e.last.reduce((b,[w,r])=>b+w*r,0),0);
+const nSets=()=>exs().reduce((a,e)=>a+sets(e).length,0);
+const prs=()=>exs().filter(e=>e.best!=null).map(e=>({e,w:Math.max(0,...sets(e).map(s=>s[0]))})).filter(x=>x.w>x.e.best);
+const fd=d=>d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+function upcoming(n){const o=order(),i0=Math.max(0,o.indexOf(S.day)),r=[];for(let k=0;r.length<n&&o.length;k++)r.push({d:new Date(+today+2*k*DAY),name:o[(i0+k)%o.length]});return r}
+function monthCells(){const y=today.getFullYear(),m=today.getMonth(),first=new Date(y,m,1),n=new Date(y,m+1,0).getDate(),out=[];
+ for(let i=0;i<first.getDay();i++)out.push(null);
+ for(let d=1;d<=n;d++){const dt=new Date(y,m,d);out.push({d,dt,name:dayName(dt),diff:Math.round((dt-today)/DAY)})}return out}
+
+/* ---------- exercise guides (canned; in the real app Claude writes these with the plan and the phone keeps them) ---------- */
+const GUIDES={
+ 'Landmine Press':{look:'A barbell with one end wedged into a corner or a small floor-mounted cup, so it pivots like a lever. You hold the free end, usually with a few plates on it.',setup:'Stand facing the anchored end, feet shoulder-width apart. Hold the free end of the bar at one shoulder with one hand (or both hands at your chest).',steps:['Brace your stomach and keep your ribs down.','Press the bar up and slightly forward in a diagonal line until your arm is straight.','Lower slowly back to your shoulder.','Finish all reps, then switch arms.'],mistakes:['Leaning back to push the weight up','Flaring the elbow out to the side','Going so heavy the bar drifts away from your body'],easier:'Dumbbell Shoulder Press (seated, light)'},
+ 'Bench Press':{look:'A flat padded bench with a rack holding a barbell above your chest.',setup:'Lie back with your eyes under the bar, feet flat on the floor, shoulder blades pinched together and slightly down.',steps:['Grip the bar a little wider than your shoulders and lift it off the rack.','Lower it with control to the middle of your chest.','Press it back up until your arms are straight.'],mistakes:['Bouncing the bar off your chest','Lifting your hips off the bench','Lifting without a spotter or safety arms at heavy weight'],easier:'Dumbbell Bench Press or Machine Chest Press'},
+ 'Overhead Press':{look:'A barbell racked at shoulder height (or a pair of dumbbells), pressed while standing.',setup:'Stand with feet hip-width apart, bar resting on your upper chest and front shoulders, grip just outside your shoulders.',steps:['Squeeze your glutes and brace your stomach.','Press the bar straight overhead, moving your head slightly back then through.','Lock out with the bar over your mid-foot, then lower to your shoulders.'],mistakes:['Arching your lower back','Pressing the bar out in front instead of straight up'],easier:'Seated Dumbbell Shoulder Press'},
+ 'Machine Chest Press':{look:'A seated machine with two handles at chest height and a weight stack with a pin you move to pick the weight.',setup:'Adjust the seat so the handles line up with the middle of your chest. Sit back with your shoulder blades against the pad.',steps:['Push the handles forward until your arms are nearly straight.','Pause, then return slowly until you feel a light stretch in your chest.'],mistakes:['Seat too low or too high','Letting the weight stack slam down between reps'],easier:'Push-Up (on an incline)'},
+ 'Cable Fly':{look:'Two pulleys on a tall cable machine, set at chest height, each with a single handle on a cable.',setup:'Stand between the pulleys, a handle in each hand, one foot forward for balance and a slight bend in your elbows.',steps:['Bring your hands together in front of your chest in a wide hugging arc.','Squeeze, then open your arms slowly until you feel a stretch.'],mistakes:['Straightening or bending the elbows during the movement','Using so much weight that your shoulders roll forward'],easier:'Machine Chest Press'},
+ 'Goblet Squat':{look:'A single dumbbell or kettlebell held against your chest.',setup:'Stand with feet slightly wider than shoulders, toes turned out a little, weight held close to your chest with both hands.',steps:['Sit straight down between your knees, keeping your chest up.','Go as deep as you comfortably can, then stand back up.'],mistakes:['Heels lifting off the floor','Knees caving inward'],easier:'Squat to a bench'},
+ 'Lat Pulldown':{look:'A seated machine with a thigh pad and a long bar hanging from a cable above you.',setup:'Adjust the thigh pad so your legs are locked in. Grab the bar wider than your shoulders and sit tall.',steps:['Pull the bar down to your upper chest, driving your elbows down and back.','Let it rise slowly until your arms are straight.'],mistakes:['Leaning far back and swinging','Pulling the bar behind your neck'],easier:'Assisted Pull-Up machine, lighter weight'},
+ 'Romanian Deadlift':{look:'A barbell (or two dumbbells) held in front of your thighs.',setup:'Stand tall with feet hip-width apart and the weight at your hips, knees slightly bent.',steps:['Push your hips straight back while the weight slides down your thighs.','Stop when you feel a stretch in the back of your legs, then drive your hips forward to stand.'],mistakes:['Rounding your lower back','Bending the knees so much it becomes a squat'],easier:'Dumbbell RDL, light'},
+ 'Face Pull':{look:'A cable machine with a rope attachment set at about face height.',setup:'Hold both ends of the rope, step back until the cable is tight, and stand tall.',steps:['Pull the rope toward your face, splitting the ends apart beside your ears.','Squeeze your shoulder blades, then return slowly.'],mistakes:['Going too heavy and leaning back','Pulling to your chest instead of your face'],easier:'Lighter weight, higher reps'},
+ 'Hip Thrust':{look:'A flat bench with a barbell (or dumbbell) resting across your hips.',setup:'Sit on the floor with your upper back against the side of the bench, the weight across your hips, feet flat.',steps:['Drive through your heels and lift your hips until your body is flat from shoulders to knees.','Squeeze your glutes at the top, then lower.'],mistakes:['Arching the lower back at the top','Feet too far from or too close to your hips'],easier:'Glute Bridge on the floor'}};
+const guideFor=n=>GUIDES[n]||{look:'(Claude would write a description for this the first time you open it, then your phone keeps it.)',setup:'',steps:[],mistakes:[],easier:''};
+const hw=n=>`data-a="how:${encodeURIComponent(n)}"`;
+const nameBtn=n=>`<b ${hw(n)} style="cursor:pointer">${esc(n)} <span style="color:#0a84ff;font-weight:500">ⓘ</span></b>`;
+
+/* ---------- fake Claude ---------- */
+function clone(list){return list.map(e=>({...e}))}
+function fakeAdjust(list,text){
+ const t=text.toLowerCase(),notes=[];let out=clone(list).map(e=>{e.id=e.id;return e});
+ const sw=(from,to,why)=>{const i=out.findIndex(e=>e.n===from);if(i>=0){out[i]={...mkNew(to),ts:out[i].ts,reps:out[i].reps,w:Math.round(out[i].w*0.7/5)*5};notes.push(`${from} → ${to} (${why})`)}};
+ if(/shoulder|elbow|wrist/.test(t)){sw('Overhead Press','Landmine Press','easier on the shoulder');sw('Bench Press','Machine Chest Press','fixed path, less shoulder strain');sw('Incline DB Press','Cable Fly','lighter, controlled range');if(!notes.length)notes.push('Dropped heavy pressing volume by one set each');}
+ if(/time|short|quick|hurry/.test(t)){out=out.slice(0,3).map(e=>({...e,ts:Math.max(2,e.ts-1)}));notes.push('Kept the top 3 lifts, 2 sets each (about 30 min)')}
+ if(/equip|busy|taken|rack|barbell|machine/.test(t)){sw('Bench Press','Dumbbell Bench Press','rack busy');sw('Barbell Row','Dumbbell Row','no barbell');sw('Back Squat','Goblet Squat','rack busy');sw('Overhead Press','Dumbbell Shoulder Press','no barbell')}
+ if(/tired|sore|exhaust|low energy|rough/.test(t)){out=out.map(e=>({...e,ts:Math.max(2,e.ts-1),w:Math.round(e.w*0.9/5)*5}));notes.push('One fewer set per lift and about 10% lighter weights')}
+ if(!notes.length){out=out.map(e=>({...e,ts:Math.max(2,e.ts-1)}));notes.push('Trimmed one set from each lift (no specific issue matched; canned reply)')}
+ return{list:out,notes}}
+function fakePlan(feedback){
+ const lg=/leg/.test(feedback.toLowerCase());
+ const days={'Full Body A':[mk('Goblet Squat',3,10,40),mk('Dumbbell Bench Press',3,10,40),mk('Seated Cable Row',3,10,80),mk('Plank',2,30,0)],
+  'Full Body B':[mk('Romanian Deadlift',3,10,95),mk('Dumbbell Shoulder Press',3,10,25),mk('Lat Pulldown',3,10,80),mk('Hammer Curl',2,12,20)],
+  'Full Body C':[mk('Leg Press',3,12,160),mk('Push-Up',3,10,0),mk('Dumbbell Row',3,10,40),mk('Hip Thrust',3,10,95)]};
+ if(lg){days['Full Body A']=days['Full Body A'].map(e=>e.n==='Goblet Squat'?{...e,ts:2}:e);days['Full Body C']=days['Full Body C'].filter(e=>e.n!=='Leg Press')}
+ return{days,note:'Your Profile says you are returning after a long break, so this starts as a 3-week ramp-up at roughly 60% of your old loads, with full-body days every other day. Weights are suggestions; edit any of them.'+(feedback?` Adjusted for: "${feedback}".`:'')}}
+function fakeAlt(name,reason){const m={'Bench Press':'Dumbbell Bench Press','Overhead Press':'Landmine Press','Back Squat':'Goblet Squat','Barbell Row':'Dumbbell Row','Lat Pulldown':'Seated Cable Row','Leg Press':'Goblet Squat'};return m[name]||('Machine '+name)}
+function later(fn,ms=1100){S.busy=true;render();setTimeout(()=>{S.busy=false;fn();render()},ms)}
+
+/* ---------- actions ---------- */
+document.addEventListener('click',ev=>{
+ const t=ev.target.closest('[data-a]');if(!t)return;
+ if((t.id==='bk'||t.id==='bk2')&&ev.target.closest('.panel'))return;
+ const p=t.dataset.a.split(':'),a=p[0],x=p[1],y=p[2];
+ act(a,x,y);render()});
+function inp(ev){const t=ev.target.closest('[data-in]');if(!t)return;const k=t.dataset.in;
+ if(k==='adjtext')S.adj.text=t.value;else if(k==='extra')S.build.extra=t.value;else if(k==='feedback')S.build.feedback=t.value;
+ else if(k==='key')S.key=t.value;else if(k==='model')S.model=t.value;else if(k==='libq'){S.libQ=t.value;render();const e=document.querySelector('[data-in=libq]');if(e){e.focus();e.setSelectionRange(99,99)}}
+ else if(k==='reason')S.swapReason=t.value;
+ else if(k==='rename'){const nn=t.value||' ',old=S.planView;if(nn!==old&&!DAYS[nn]){const nd={};for(const d of order())nd[d===old?nn:d]=DAYS[d];DAYS=nd;if(S.day===old)S.day=nn;S.planView=nn}}
+ else if(k.startsWith('p:'))S.p[k.slice(2)]=t.value}
+document.addEventListener('input',inp);document.addEventListener('change',inp);
+function act(a,x,y){const ex=exs(),i=+x;
+ if(a==='tab'){S.tab=x;S.planView=null;S.done=S.tab==='summary'?S.done:false}
+ else if(a==='sheet'){S.sheet=x==='none'?null:x;if(x==='adjust')S.adj={chips:[],text:''};if(x==='build0'){S.build={step:0,extra:'',feedback:'',plan:null,note:''};if(S.key)S.sheet='build1'}if(x==='you')S.youTab=y||'profile'}
+ else if(a==='start'){S.started=true;S.done=false;S.t0=Date.now();S.tab='session'}
+ else if(a==='pickday'){const old=S.day;const logged=ex.filter(e=>sets(e).length);S.day=x;S.sheet=null;
+   if(S.started&&logged.length){S.ov=[...logged,...DAYS[x].filter(e=>!logged.includes(e))]}else S.ov=null}
+ else if(a==='w'){draft(ex.find(e=>e.id===i)).w=Math.max(0,draft(ex.find(e=>e.id===i)).w+(+y))}
+ else if(a==='r'){draft(ex.find(e=>e.id===i)).r=Math.max(0,draft(ex.find(e=>e.id===i)).r+(+y))}
+ else if(a==='log'){const e=ex.find(e=>e.id===i);sets(e).push([draft(e).w,draft(e).r])}
+ else if(a==='undo'){sets(ex.find(e=>e.id===i)).pop()}
+ else if(a==='skip'){S.skipped[i]=!S.skipped[i]}
+ else if(a==='finish'){S.done=true;S.started=false;S.tab='summary';S.ov=null}
+ else if(a==='chip'){const c=x,k=S.adj.chips.indexOf(c);k>=0?S.adj.chips.splice(k,1):S.adj.chips.push(c)}
+ else if(a==='ask'){const txt=(S.adj.chips.join(' ')+' '+S.adj.text).trim();later(()=>{S.res=fakeAdjust(ex,txt);S.sheet='adjres'},1200)}
+ else if(a==='today'){S.ov=S.res.list;S.sheet=null}
+ else if(a==='perm'){DAYS[S.day]=S.res.list;S.ov=S.started?S.res.list:null;S.sheet=null}
+ else if(a==='openlib'){S.libTarget=x+(y?':'+y:'');S.libQ='';S.sheet='lib'}
+ else if(a==='pick'){const name=x==='new'?S.libQ.trim():LIB[i];if(!name)return;const tg=S.libTarget||'',[k,id]=tg.split(':');const e=mkNew(name);
+   if(k==='add'){S.ov=[...exs(),e]}
+   if(k==='swap'){const arr=exs().map(z=>z.id===+id?{...e,ts:z.ts,reps:z.reps}:z);S.ov=arr}
+   if(k==='plan'){DAYS[S.planView].push(e)}
+   S.sheet=null}
+ else if(a==='swapask'){const e=ex.find(e=>e.id===+S.libTarget.split(':')[1]);later(()=>{S.swapSug=fakeAlt(e.n,S.swapReason)},1000)}
+ else if(a==='usesug'){const id=+S.libTarget.split(':')[1];const e=mkNew(S.swapSug);S.ov=exs().map(z=>z.id===id?{...e,ts:z.ts,reps:z.reps}:z);S.swapSug=null;S.sheet=null}
+ else if(a==='planday'){S.planView=x}
+ else if(a==='planback'){S.planView=null}
+ else if(a==='adddays'){let n='New day',k=2;while(DAYS[n])n='New day '+k++;DAYS[n]=[];S.planView=n}
+ else if(a==='deleteday'){delete DAYS[S.planView];if(S.day===S.planView)S.day=order()[0];S.planView=null;S.ov=null}
+ else if(a==='pts'){const e=DAYS[S.planView][i];e.ts=Math.max(1,e.ts+(+y))}
+ else if(a==='prep'){const e=DAYS[S.planView][i];e.reps=Math.max(1,e.reps+(+y))}
+ else if(a==='mv'){const l=DAYS[S.planView],j=i+(+y);if(j>=0&&j<l.length)[l[i],l[j]]=[l[j],l[i]]}
+ else if(a==='del'){DAYS[S.planView].splice(i,1)}
+ else if(a==='equip'){const L=S.p.equip,k=L.indexOf(x);k>=0?L.splice(k,1):L.push(x)}
+ else if(a==='bkey'){S.sheet='build1'}
+ else if(a==='bgo'){later(()=>{S.build.plan=fakePlan(S.build.feedback);S.sheet='build2'},1600)}
+ else if(a==='bregen'){later(()=>{S.build.plan=fakePlan(S.build.feedback)},1300)}
+ else if(a==='baccept'){S.prev={days:DAYS,day:S.day};DAYS=S.build.plan.days;S.day=order()[0];S.ov=null;S.sheet=null;S.tab='plan';S.planView=null}
+ else if(a==='undoplan'){DAYS=S.prev.days;S.day=S.prev.day;S.prev=null;S.ov=null}
+ else if(a==='how'){S.how=x==='none'?null:decodeURIComponent(x)}
+ else if(a==='toast'){}
+}
+
+/* ---------- views ---------- */
+function todayTab(){const ex=exs(),up=upcoming(3);
+ return `<div class="top">Today<button class="me" data-a="sheet:you:profile">👤</button></div><div class="scroll">
+ <div class="card ${cc(S.day)}"><div class="sub">UP NEXT · last session 2 days ago${S.ov?' · <span class="tag">changed for today</span>':''}</div>
+  <div style="font-size:26px;font-weight:700;margin:4px 0"><span class="dot"></span> ${esc(S.day)}</div>
+  ${ex.map(e=>`<div class="row"><span ${hw(e.n)}>${esc(e.n)} <span style="color:#0a84ff">ⓘ</span></span><span class="sub" style="margin-left:auto">${e.ts}×${e.reps}</span></div>`).join('')||'<div class="sub">No exercises yet. Add some in Plan.</div>'}
+  <button class="big" data-a="start">${S.started?'Resume':'Start'} ${esc(S.day)}</button>
+  <div class="row" style="margin-top:10px"><button class="ghost" style="flex:1" data-a="sheet:days">Choose another day</button><button class="ghost ai" style="flex:1" data-a="sheet:adjust">✦ Adjust with Claude</button></div></div>
+ <div class="card"><b>Coming up</b>${up.map(u=>`<div class="row ${cc(u.name)}"><span class="dot"></span>${fd(u.d)}<span style="margin-left:auto">${esc(u.name)}</span></div>`).join('')}</div></div>`}
+
+function sessionTab(){const ex=exs();
+ return `<div class="top ${cc(S.day)}"><span class="dot" style="margin-right:8px"></span>${esc(S.day)}<button class="me" data-a="sheet:you:profile">👤</button></div><div class="scroll">
+ <div class="row" style="margin:0 0 10px"><button class="ghost" style="flex:1" data-a="sheet:days">Switch day</button><button class="ghost ai" style="flex:1" data-a="sheet:adjust">✦ Adjust with Claude</button></div>
+ ${ex.map(e=>{const s=sets(e),d=draft(e),sk=S.skipped[e.id];return `<div class="card ${sk?'skipped':''}"><div class="row" style="margin:0">${nameBtn(e.n)} <span class="sub">target ${e.ts}×${e.reps}</span>
+  <span style="margin-left:auto;display:flex;gap:4px">${sk?`<button class="link" data-a="skip:${e.id}">Undo skip</button>`:`<button class="link" data-a="openlib:swap:${e.id}">Swap</button><button class="link danger" data-a="skip:${e.id}">Skip</button>`}</span></div>
+  <div class="sub">Last time: ${lastStr(e)}</div>
+  ${sk?'<div class="sub" style="margin-top:6px">Skipped for this workout</div>':`<div class="chips">${s.map(([w,r])=>`<span class="chip ${e.best!=null&&w>e.best?'pr':''}">${w}×${r}${e.best!=null&&w>e.best?' ★':''}</span>`).join('')||'<span class="sub">No sets yet</span>'}${s.length?`<button class="link" data-a="undo:${e.id}">undo</button>`:''}</div>
+  <div class="row"><div class="st"><button data-a="w:${e.id}:-5">−</button><span>${d.w} lb</span><button data-a="w:${e.id}:5">+</button></div>
+  <div class="st"><button data-a="r:${e.id}:-1">−</button><span>${d.r} reps</span><button data-a="r:${e.id}:1">+</button></div>
+  <button class="log" data-a="log:${e.id}">Log</button></div>`}</div>`}).join('')}
+ <button class="ghost" style="width:100%;margin-bottom:10px" data-a="openlib:add">+ Add exercise</button>
+ <button class="big" style="background:#111" data-a="finish">Finish workout</button></div>`}
+
+function planTab(){
+ if(S.planView!==null&&DAYS[S.planView]){const d=DAYS[S.planView];
+  return `<div class="top"><button class="link" data-a="planback" style="font-size:17px">‹ Plan</button></div><div class="scroll">
+  <div class="lbl">Workout Day name</div><input data-in="rename" value="${esc(S.planView)}">
+  <div class="lbl">Exercises (sets × reps)</div>
+  ${d.map((e,i)=>`<div class="card"><div class="row" style="margin:0">${nameBtn(e.n)}<span style="margin-left:auto"><button class="link" data-a="mv:${i}:-1">↑</button><button class="link" data-a="mv:${i}:1">↓</button><button class="link danger" data-a="del:${i}">✕</button></span></div>
+   <div class="row"><div class="st sm"><button data-a="pts:${i}:-1">−</button><span>${e.ts} sets</span><button data-a="pts:${i}:1">+</button></div><div class="st sm"><button data-a="prep:${i}:-1">−</button><span>${e.reps} reps</span><button data-a="prep:${i}:1">+</button></div></div></div>`).join('')||'<div class="sub" style="margin:8px 0">Empty day. Add an exercise.</div>'}
+  <button class="ghost" style="width:100%" data-a="openlib:plan">+ Add exercise</button>
+  ${order().length>1?`<button class="danger link" style="margin-top:14px" data-a="deleteday">Delete this day</button>`:''}</div>`}
+ return `<div class="top">Plan<button class="me" data-a="sheet:you:profile">👤</button></div><div class="scroll">
+ <div class="card" style="background:linear-gradient(135deg,#efe6ff,#e8f1ff)"><b>✦ Build with Claude</b><div class="sub" style="margin:4px 0 8px">Creates a plan from your Profile: your goal, schedule, equipment, injuries and training background.</div>
+  <button class="big" style="background:#5a2db3;margin-top:0" data-a="sheet:build0">Build my plan</button></div>
+ ${S.prev?`<div class="card row"><span class="sub">Plan replaced by Claude.</span><button class="link" style="margin-left:auto" data-a="undoplan">Undo</button></div>`:''}
+ <div class="lbl">YOUR WORKOUT DAYS</div>
+ ${order().map(n=>`<div class="card ${cc(n)}" data-a="planday:${esc(n)}"><div class="row" style="margin:0"><span class="dot"></span><b>${esc(n)}</b><span class="sub" style="margin-left:auto">${DAYS[n].length} exercises ›</span></div>
+  <div class="sub" style="margin-top:4px">${DAYS[n].map(e=>esc(e.n)).join(', ')||'empty'}</div></div>`).join('')}
+ <button class="ghost" style="width:100%" data-a="adddays">+ Add workout day</button></div>`}
+
+function calTab(){const cells=monthCells();
+ return `<div class="top">${today.toLocaleString('en-US',{month:'long',year:'numeric'})}<button class="me" data-a="sheet:you:profile">👤</button></div><div class="scroll"><div class="card"><div class="cal">${DOW.map(d=>`<div class="sub">${d}</div>`).join('')}
+ ${cells.map(c=>c?`<div class="${c.name?'ev '+cc(c.name):''} ${c.diff===0?'today':''} ${c.diff<0&&c.name?'done':''}">${c.d}${c.name?`<div style="font-size:9px;padding:0">${esc(c.name.slice(0,8))}</div>`:''}</div>`:'<div></div>').join('')}</div></div>
+ <div class="sub">Projected from your plan, every other day. Missed days shift the schedule forward.</div></div>`}
+
+function histTab(){const pts=[115,120,125,125,130,135,135],mx=140,mn=110,pl=pts.map((p,i)=>`${20+i*50},${100-(p-mn)/(mx-mn)*80}`).join(' ');
+ return `<div class="top">History<button class="me" data-a="sheet:you:profile">👤</button></div><div class="scroll"><div class="card"><b>Bench Press</b><div class="sub">Heaviest set per session (lb)</div>
+ <svg viewBox="0 0 340 110" width="100%"><polyline fill="none" stroke="#0a84ff" stroke-width="3" points="${pl}"/>${pts.map((p,i)=>`<circle cx="${20+i*50}" cy="${100-(p-mn)/(mx-mn)*80}" r="4" fill="#0a84ff"/>`).join('')}</svg><div class="sub">Personal Record: 140 lb</div></div>
+ ${['Overhead Press 80','Back Squat 195','Barbell Row 120'].map(x=>`<div class="card row"><span>${x.replace(/ \d+$/,'')}</span><b style="margin-left:auto">${x.match(/\d+$/)} lb</b></div>`).join('')}</div>`}
+
+function summaryTab(){const ex=active(),p=prs(),dv=volume()-prevVol(),mins=Math.max(1,Math.round((Date.now()-S.t0)/60000));
+ return `<div class="top">Nice work 💪</div><div class="scroll"><div class="card"><div class="row"><span>Duration</span><b style="margin-left:auto">${mins} min</b></div>
+ <div class="row"><span>Sets</span><b style="margin-left:auto">${nSets()}</b></div><div class="row"><span>Volume</span><b style="margin-left:auto">${volume().toLocaleString()} lb</b></div>
+ <div class="row"><span>vs last ${esc(S.day)}</span><b style="margin-left:auto;color:${dv>=0?'#1a7f37':'#c62828'}">${dv>=0?'+':''}${dv.toLocaleString()} lb</b></div></div>
+ <div class="card"><b>Personal Records</b>${p.length?p.map(x=>`<div class="row">★ ${esc(x.e.n)}<b style="margin-left:auto">${x.w} lb</b></div>`).join(''):'<div class="sub">None this time</div>'}</div>
+ <button class="big" data-a="tab:today">Done</button></div>`}
+
+/* ---------- sheets ---------- */
+const field=(l,k,type='text',ph='')=>`<div class="lbl">${l}</div><input data-in="p:${k}" type="${type}" placeholder="${ph}" value="${esc(S.p[k])}">`;
+const sel=(l,k,opts)=>`<div class="lbl">${l}</div><select data-in="p:${k}">${opts.map(o=>`<option ${S.p[k]===o?'selected':''}>${o}</option>`).join('')}</select>`;
+function sheet(){
+ const sh=S.sheet;if(!sh)return '';let b='';
+ if(S.busy&&['adjust','build1','lib','build2'].includes(sh))return wrap(`<div class="spin">✦ Claude is working…</div>`);
+ if(sh==='days')b=`<h2>${S.started?'Switch workout day':'Choose a day'}</h2><div class="sub">${S.started?'Sets you already logged stay in this workout.':'Doesn’t change your plan; “up next” continues from the day you do.'}</div><div style="margin-top:10px">${order().map(n=>`<div class="card ${cc(n)}" data-a="pickday:${esc(n)}"><span class="dot"></span> <b>${esc(n)}</b> <span class="sub">· ${DAYS[n].length} exercises ${n===S.day?'· current':''}</span></div>`).join('')}</div>`
+ if(sh==='adjust')b=`<h2>✦ Adjust ${esc(S.day)} with Claude</h2><div class="sub">Tell Claude what’s going on. Nothing changes until you approve.</div>
+  <div class="chips" style="margin-top:10px">${['Shoulder hurts','Short on time','Equipment busy','Feeling tired'].map(c=>`<button class="opt ${S.adj.chips.includes(c)?'on':''}" data-a="chip:${c}">${c}</button>`).join('')}</div>
+  <textarea data-in="adjtext" placeholder="Anything else? e.g. “left shoulder pinches on overhead presses”">${esc(S.adj.text)}</textarea>
+  <div class="sub" style="margin:8px 0">Claude will receive: this Workout Day, your Profile, and your recent results.</div>
+  <button class="big" style="background:#5a2db3" data-a="ask">Ask Claude</button>`
+ if(sh==='adjres'){const r=S.res;b=`<h2>Claude’s suggestion</h2><div class="card" style="margin-top:8px">${r.notes.map(n=>`<div class="diff">• ${esc(n)}</div>`).join('')}</div>
+  <div class="lbl">PROPOSED ${esc(S.day).toUpperCase()}</div><div class="card">${r.list.map(e=>`<div class="row"><span ${hw(e.n)}>${esc(e.n)} <span style="color:#0a84ff">ⓘ</span></span><span class="sub" style="margin-left:auto">${e.ts}×${e.reps} @ ${e.w} lb</span></div>`).join('')}</div>
+  <button class="big" data-a="today">Use for today only</button><button class="big" style="background:#e8f1ff;color:#0a58b8" data-a="perm">Make permanent</button><button class="link" style="width:100%;margin-top:6px" data-a="sheet:none">Cancel</button>`}
+ if(sh==='lib'){const tg=S.libTarget||'',k=tg.split(':')[0],q=S.libQ.toLowerCase(),list=LIB.map((n,i)=>({n,i})).filter(x=>x.n.toLowerCase().includes(q)).slice(0,8),
+   cur=k==='swap'?exs().find(e=>e.id===+tg.split(':')[1]):null;
+  b=`<h2>${k==='swap'?'Swap '+esc(cur?cur.n:''):'Add exercise'}</h2><div class="sub">${k==='plan'?'Added to this Workout Day.':'This workout only.'}</div>
+  <input data-in="libq" placeholder="Search or type a new exercise" value="${esc(S.libQ)}" style="margin:10px 0" autofocus>
+  ${list.map(x=>`<div class="card" style="padding:10px" data-a="pick:${x.i}:${x.i}">${esc(x.n)}</div>`).join('')}
+  ${S.libQ.trim()&&!LIB.some(n=>n.toLowerCase()===q)?`<div class="card" style="padding:10px" data-a="pick:new">＋ Create “${esc(S.libQ.trim())}”</div>`:''}
+  ${k==='swap'?`<div class="lbl">OR ASK CLAUDE</div><input data-in="reason" placeholder="Why? e.g. machine is taken" value="${esc(S.swapReason)}"><button class="ghost ai" style="margin-top:8px;width:100%" data-a="swapask">✦ Suggest an alternative</button>
+   ${S.swapSug?`<div class="card" style="margin-top:8px"><b>${esc(S.swapSug)}</b><div class="sub">Similar muscles, ${esc(S.swapReason||'different equipment')}.</div><button class="big" data-a="usesug">Use it</button></div>`:''}`:''}`}
+ if(sh==='build0')b=`<h2>✦ Build with Claude</h2><div class="sub">Claude needs your API key once. It stays on this phone.</div><div class="lbl">Anthropic API key</div><input data-in="key" type="password" placeholder="sk-ant-…" value="${esc(S.key)}"><div class="sub" style="margin-top:8px">Cost is a few cents per request. Set a spend limit in your Console.</div><button class="big" style="background:#5a2db3" data-a="bkey">Continue</button>`
+ if(sh==='build1')b=`<h2>✦ Build my plan</h2><div class="card" style="margin-top:8px"><b>From your Profile</b><div class="sub" style="margin-top:4px">${[S.p.goal,S.p.freq,S.p.len+' min',S.p.equip.join(', '),S.p.exp+', '+S.p.years+' yrs','last trained: '+S.p.lastTrained,S.p.cond].filter(Boolean).join(' · ')}</div><button class="link" data-a="sheet:you:profile">Edit Profile</button></div>
+  <div class="lbl">Anything else Claude should know?</div><textarea data-in="extra" placeholder="e.g. I want to be able to do pull-ups again">${esc(S.build.extra)}</textarea>
+  <div class="sub" style="margin:8px 0">Will be sent to Claude: your Profile and this note. No workout history yet.</div><button class="big" style="background:#5a2db3" data-a="bgo">Build plan</button>`
+ if(sh==='build2'){const pl=S.build.plan;b=`<h2>Proposed plan</h2><div class="sub" style="margin:4px 0 10px">${esc(pl.note)}</div>
+  ${Object.keys(pl.days).map((n,i)=>`<div class="card c${i}"><span class="dot"></span> <b>${esc(n)}</b>${pl.days[n].map(e=>`<div class="row"><span ${hw(e.n)}>${esc(e.n)} <span style="color:#0a84ff">ⓘ</span></span><span class="sub" style="margin-left:auto">${e.ts}×${e.reps}${e.w?' @ '+e.w+' lb':''}</span></div>`).join('')}</div>`).join('')}
+  <button class="big" data-a="baccept">Accept plan</button><div class="sub" style="margin:4px 0">Your current plan is kept so you can undo.</div>
+  <div class="lbl">NOT QUITE RIGHT?</div><input data-in="feedback" placeholder="e.g. less leg volume" value="${esc(S.build.feedback)}"><div class="row"><button class="ghost ai" style="flex:1" data-a="bregen">Regenerate</button><button class="ghost" style="flex:1" data-a="sheet:none">Cancel</button></div>`}
+ if(sh==='you'){const pr=S.youTab==='profile';
+  b=`<div class="row" style="margin:0 0 8px"><button class="opt ${pr?'on':''}" data-a="sheet:you:profile">Profile</button><button class="opt ${!pr?'on':''}" data-a="sheet:you:settings">Settings</button><button class="link" style="margin-left:auto" data-a="sheet:none">Done</button></div>`+(pr?`
+  <div class="sub">All optional. Only used to tailor plans. Stays on this phone until you ask Claude something.</div>
+  <div class="lbl" style="font-weight:700;color:#111">ABOUT YOU</div>${field('Age','age','number')}${field('Weight (lb)','weight','number')}${field('Height','height','text','5\'10"')}${sel('Sex (optional)','sex',['','Male','Female','Other'])}
+  <div class="lbl" style="font-weight:700;color:#111;margin-top:16px">GOALS & SCHEDULE</div>${sel('Main goal','goal',['General fitness','Build muscle','Get stronger','Lose weight'])}${sel('How often','freq',['Every other day','2 days a week','3 days a week','4 days a week','5 days a week'])}${sel('Time per workout','len',['30','45','60','75','90'])}
+  <div class="lbl">Equipment</div><div class="chips">${['Full gym','Dumbbells only','Home gym','Machines'].map(e=>`<button class="opt ${S.p.equip.includes(e)?'on':''}" data-a="equip:${e}">${e}</button>`).join('')}</div>
+  ${field('Injuries or limitations','injuries','text','e.g. tender left shoulder')}
+  <div class="lbl" style="font-weight:700;color:#111;margin-top:16px">TRAINING BACKGROUND</div>${sel('Experience','exp',['Beginner','Intermediate','Advanced'])}${field('Years trained','years','number')}${field('Last trained regularly','lastTrained','text','e.g. last spring')}${sel('Current condition','cond',['Out of shape','Some fitness','Fit'])}
+  <div class="lbl">Anything else about your history</div><textarea data-in="p:notes">${esc(S.p.notes)}</textarea>`
+  :`<div class="lbl">Anthropic API key</div><input data-in="key" type="password" placeholder="sk-ant-…" value="${esc(S.key)}"><div class="sub">Stored only on this phone.</div>
+   <div class="lbl">Claude model</div><select data-in="model">${['Sonnet 5.5 (recommended)','Haiku 5.5 (cheapest)','Opus 5.5 (most capable)'].map(m=>`<option ${S.model===m?'selected':''}>${m}</option>`).join('')}</select>
+   <div class="lbl" style="margin-top:16px">Backup</div><div class="row" style="margin:0"><button class="ghost" style="flex:1">Export data</button><button class="ghost" style="flex:1">Import data</button></div><div class="sub" style="margin-top:6px">Saves a file you can keep in iCloud Drive.</div>
+   <div class="lbl" style="margin-top:16px">Units</div><div class="sub">Pounds (lb)</div>`)}
+ return wrap(b)}
+function howSheet(){if(!S.how)return '';const n=S.how,g=guideFor(n),q=encodeURIComponent(n);
+ const list=(t,a)=>a.length?`<div class="lbl">${t}</div>${a.map(x=>`<div class="diff">• ${esc(x)}</div>`).join('')}`:'';
+ return `<div class="back" id="bk2" data-a="how:none" style="z-index:9"><div class="panel"><div class="row" style="margin:0"><h2 style="margin:0">${esc(n)}</h2><button class="link" style="margin-left:auto" data-a="how:none">Close</button></div>
+ <div class="lbl">WHAT IT LOOKS LIKE</div><div>${esc(g.look)}</div>${g.setup?`<div class="lbl">SET UP</div><div>${esc(g.setup)}</div>`:''}${list('HOW TO DO IT',g.steps)}${list('COMMON MISTAKES',g.mistakes)}${g.easier?`<div class="lbl">EASIER OPTION</div><div>${esc(g.easier)}</div>`:''}
+ <div class="row" style="margin-top:14px"><a class="ghost" style="flex:1;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${q}+how+to">▶ Watch a video</a><a class="ghost" style="flex:1;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${q}+exercise">🖼 See photos</a></div>
+ <div class="sub" style="margin-top:10px">Written by Claude. Saved on your phone after the first time.</div></div></div>`}
+function wrap(b){return `<div class="back" data-a="${S.busy?'toast':'sheet:none'}" id="bk"><div class="panel">${b}</div></div>`}
+
+/* ---------- render ---------- */
+function render(){
+ const app=document.getElementById('app');
+ const keepScroll=app.querySelector('.scroll'),st=keepScroll?keepScroll.scrollTop:0,ps=app.querySelector('.panel'),pst=ps?ps.scrollTop:0;
+ let body={today:todayTab,plan:planTab,cal:calTab,hist:histTab,session:sessionTab,summary:summaryTab}[S.tab]();
+ const tabs=[['today','▶︎','Today'],['plan','☰','Plan'],['cal','▦','Calendar'],['hist','↗︎','History']];
+ const banner=(S.started&&S.tab!=='session')?`<div class="banner" data-a="tab:session">● ${esc(S.day)} in progress · ${nSets()} sets <b>Resume ›</b></div>`:'';
+ app.innerHTML=body+banner+`<div class="tabs">${tabs.map(([k,i,l])=>`<button class="${S.tab===k||(k==='today'&&['session','summary'].includes(S.tab))?'on':''}" data-a="tab:${k}"><i>${i}</i>${l}</button>`).join('')}</div>`+sheet()+howSheet();
+ const sc=app.querySelector('.scroll');if(sc&&S.sheet===null)sc.scrollTop=st;const p2=app.querySelector('.panel');if(p2)p2.scrollTop=pst;
+}
+render();
+</script>
+</body>
+</html>
