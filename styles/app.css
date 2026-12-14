@@ -230,3 +230,6 @@ textarea.input, .field textarea { min-height: 88px; resize: vertical; }
 .param { display: flex; flex-direction: column; gap: var(--s1); }
 .cal-cell.has-done { background: var(--good-soft); }
 .cal-head .btn-icon { font-size: 28px; line-height: 1; padding-bottom: 3px; }
+
+/* ---------- Build my plan with Claude ---------- */
+.sent-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 15px; line-height: 1.4; }

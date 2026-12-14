@@ -2,7 +2,7 @@
 (function () {
   const storage = GymLog.createLocalStorage();
   storage.requestPersistence();
-  const core = GymLog.createCore({ storage });
+  const core = GymLog.createCore({ storage, assistant: GymLog.createClaudeAssistant() });
   document.getElementById('me').addEventListener('click', () => GymLog.ui.openProfile());
   GymLog.ui.start({ core });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
