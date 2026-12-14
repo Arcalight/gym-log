@@ -104,4 +104,42 @@
     assertTrue(b, 'log on skipped refused');
     assertEqual(byId(core.getActiveSession(), 'ex-overhead-press').sets, []);
   });
+
+  test('adding a library Exercise appends it with its plan Target; last time and pre-fill work by id', () => {
+    const core = mk();
+    core.startSession('day-legs');
+    core.logSet('ex-back-squat', 190, 6);
+    core.finishSession();
+    core.startSession('day-push');
+    core.addSessionExercise({ exerciseId: 'ex-back-squat' });
+    const s = core.getActiveSession();
+    assertEqual(ids(s)[4], 'ex-back-squat');
+    const e = byId(s, 'ex-back-squat');
+    assertEqual(e.target, { sets: 3, reps: 6, weight: 185 });
+    assertEqual(e.lastTime, [{ weight: 190, reps: 6 }]);
+    assertEqual(e.prefill, { weight: 190, reps: 6 });
+  });
+
+  test('adding a typed new Exercise gets a default Target and a library entry; the plan is untouched', () => {
+    const core = mk();
+    const planBefore = JSON.stringify(core.getWorkoutPlan());
+    core.startSession('day-push');
+    core.addSessionExercise({ name: 'Dips' });
+    const e = core.getActiveSession().exercises[4];
+    assertEqual(e.name, 'Dips');
+    assertEqual(e.target, { sets: 3, reps: 10, weight: 0 });
+    assertEqual(core.getExerciseLibrary().some((l) => l.id === e.exerciseId && l.name === 'Dips'), true);
+    assertEqual(JSON.stringify(core.getWorkoutPlan()), planBefore);
+    core.logSet(e.exerciseId, 0, 12);
+    assertEqual(byId(core.getActiveSession(), e.exerciseId).sets, [{ weight: 0, reps: 12 }]);
+  });
+
+  test('adding an Exercise already in the Session is refused', () => {
+    const core = mk();
+    core.startSession('day-push');
+    let threw = false;
+    try { core.addSessionExercise({ name: 'bench press' }); } catch (e) { threw = true; }
+    assertTrue(threw);
+    assertEqual(core.getActiveSession().exercises.length, 4);
+  });
 })();

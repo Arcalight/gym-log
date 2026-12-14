@@ -76,6 +76,15 @@
         });
         keepLibrary(r);
       },
+      // Appends an Exercise (library or typed) with its plan Target, or a default Target if it is in no Workout Day.
+      addSessionExercise(ref) {
+        const r = resolve(ref);
+        change((session) => {
+          if (session.exercises.some((x) => x.exerciseId === r.id)) throw new Error(r.name + ' is already in this Session');
+          session.exercises.push(fresh(r.id, r.name, targetFor(r.id)));
+        });
+        keepLibrary(r);
+      },
       // Skip needs no Sets (a skipped Exercise has none); undo with unskipSessionExercise.
       skipSessionExercise(exerciseId) {
         change((session) => {
