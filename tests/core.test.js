@@ -30,3 +30,14 @@ test('every Workout Day and Exercise has a unique stable id that is not its name
   assertEqual(new Set(exIds).size, exIds.length);
   assertTrue(plan.days[0].id !== plan.days[0].name, 'a day id is not its name');
 });
+
+test('areas of the core can be added as separate modules that share the plan and storage', () => {
+  GymLog.registerCoreModule('testprobe', (ctx) => ({
+    probeFirstDay: () => ctx.getPlan().days[0].name,
+    probeRename: (n) => { const p = ctx.getPlan(); p.days[0].name = n; ctx.savePlan(p); },
+  }));
+  const core = newCore();
+  assertEqual(core.probeFirstDay(), 'Push');
+  core.probeRename('Chest');
+  assertEqual(core.getWorkoutPlan().days[0].name, 'Chest');
+});

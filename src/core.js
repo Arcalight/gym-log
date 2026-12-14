@@ -22,13 +22,33 @@ window.GymLog = window.GymLog || {};
 
   const copy = (v) => JSON.parse(JSON.stringify(v));
 
+  // Extension point: each area of the core (Sessions, Profile, plan editing, ...) lives in its own file and
+  // registers a factory here. A factory gets ctx = { storage, getPlan(), savePlan(plan), copy, newId() } and
+  // returns an object of operations that is merged into the core. This keeps parallel work out of this file.
+  const modules = [];
+  GymLog.registerCoreModule = function (name, factory) { modules.push({ name, factory }); };
+
+  let idCounter = 0;
+  const newId = (prefix) => (prefix || 'id') + '-' + Date.now().toString(36) + '-' + (idCounter++).toString(36) + Math.random().toString(36).slice(2, 6);
+
   GymLog.createCore = function ({ storage }) {
     if (!storage) throw new Error('createCore needs a storage adapter');
     let plan = storage.read(PLAN_KEY);
     if (!plan) { plan = starterPlan(); storage.write(PLAN_KEY, plan); }
 
-    return {
-      getWorkoutPlan: () => copy(plan),
+    const ctx = {
+      storage, copy, newId,
+      getPlan: () => copy(plan),
+      savePlan: (next) => { plan = copy(next); storage.write(PLAN_KEY, plan); },
     };
+    const api = { getWorkoutPlan: () => copy(plan) };
+    for (const m of modules) {
+      const ops = m.factory(ctx);
+      for (const k of Object.keys(ops)) {
+        if (k in api) throw new Error('core module ' + m.name + ' redefines operation ' + k);
+        api[k] = ops[k];
+      }
+    }
+    return api;
   };
 })();
