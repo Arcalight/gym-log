@@ -336,4 +336,11 @@ test('Old backups with no types still import', () => {
   assertEqual(core.importBackup(plain), { ok: true });
   assertEqual(core.getWorkoutPlan().days[0].exercises[0].weight, 100);
 });
+
+test('display: a Weighted Target with no weight reads as bodyweight, not "at 0 lb"', () => {
+  const f = GymLog.exerciseTypes.formatTarget;
+  assertEqual(f({ sets: 3, reps: 10, weight: 0 }), '3 x 10 bodyweight');
+  assertEqual(f({ sets: 3, reps: 8, weight: 135 }), '3 x 8 at 135 lb');
+  assertEqual(f({ type: 'timed', sets: 3, seconds: 30 }), '3 x 30 sec');
+});
 })();

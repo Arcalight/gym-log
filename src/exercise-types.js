@@ -133,7 +133,7 @@ GymLog.exerciseTypes = (function () {
     const type = typeOf(x);
     if (type === 'timed') return x.sets + ' x ' + x.seconds + ' sec';
     if (type === 'bodyweight') return x.sets + ' x ' + x.reps;
-    return x.sets + ' x ' + x.reps + ' at ' + x.weight + ' lb';
+    return x.sets + ' x ' + x.reps + (x.weight ? ' at ' + x.weight + ' lb' : ' bodyweight');
   }
   // A logged Set (or Best Set): '135 x 8', '15 reps', '30 sec'.
   function formatSet(type, s) {

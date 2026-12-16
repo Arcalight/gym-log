@@ -6,7 +6,7 @@
   const UNIT = { weighted: 'lb', bodyweight: 'reps', timed: 'sec' };
   const round = (n) => Math.round(n * 100) / 100;
   // A Best Set in the unit of its type: '135 x 8', '20 reps', '45 sec'.
-  const setText = (type, b) => TT.formatSet(type, type === 'weighted' ? { weight: round(b.weight), reps: b.reps } : b);
+  const setText = (type, b) => (type === 'weighted' ? round(b.weight) + ' lb \u00d7 ' + b.reps : TT.formatSet(type, b)); // '145 lb \u00d7 8', '15 reps', '30 sec'
   const stat = (label, value) => '<div class="stat"><span class="sub">' + label + '</span><span class="t-num-lg">' + value + '</span></div>';
 
   function openSummary(sessionId, back) {
