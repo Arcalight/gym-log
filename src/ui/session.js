@@ -1,7 +1,17 @@
 /* Session screen and in-progress banner. Thin layer over the core's Session operations. */
 (function () {
   const e = GymLog.ui.esc;
-  const fmt = (s) => s.weight + '×' + s.reps;
+  const TT = GymLog.exerciseTypes;
+  const fmt = (type) => (s) => TT.formatSet(type, s); // '135 x 8', '15 reps', '30 sec'
+  // The input fields of each type: key = logged Set field, attr = data attribute, min/max/step per field.
+  const FIELDS = {
+    weight: { attr: 'w', label: 'Weight', unit: 'lb', min: 0, step: 5, whole: false },
+    reps: { attr: 'r', label: 'Reps', unit: '', min: 1, step: 1, whole: true },
+    seconds: { attr: 's', label: 'Seconds', unit: 'sec', min: TT.SECONDS.min, max: TT.SECONDS.max, step: TT.SECONDS.step, whole: true },
+  };
+  const FIELDS_OF = { weighted: ['weight', 'reps'], bodyweight: ['reps'], timed: ['seconds'] };
+  // Collapsed header value: the top weight for Weighted, else the Best Set in its unit.
+  const topOf = (x) => { const t = TT.typeOf(x); const b = TT.bestSetOf(t, x.sets); return t === 'weighted' ? b.weight + ' lb' : TT.formatSet(t, b); };
   const stepper = (label, unit, attr, down, up, value, what) =>
     '<div class="stepper-row"><span class="label">' + label + (unit ? '<br><small>' + unit + '</small>' : '') + '</span><div class="stepper">' +
     '<button data-' + attr + '="-' + down + '" aria-label="' + what + ' down">−</button><input class="stepper-input" data-' + attr + 'v inputmode="' + (attr === 'w' ? 'decimal' : 'numeric') + '" value="' + value + '" aria-label="' + what + '">' +
@@ -10,7 +20,6 @@
   // UI-only expansion state (never stored): the Exercise last logged or tapped, and whether the next render should
   // advance past it because its Sets are complete. The decision of which Exercise is current lives in the core.
   let focusId = null, advance = false, focusSession = null;
-  const topWeight = (x) => (x.sets.length ? Math.max.apply(null, x.sets.map((t) => t.weight)) : null);
 
   function openSession() {
     GymLog.ui.openScreen('Session', (el, { core }) => {  // title is replaced by the day name below
@@ -27,14 +36,14 @@
         '<button class="btn btn-ghost btn-sm" data-unskip>Undo skip</button></div></div>' :
         '<div class="card' + (x.exerciseId === cur ? '' : ' collapsed') + '" data-ex="' + i + '">' +
         '<button class="ex-toggle" aria-expanded="' + (x.exerciseId === cur) + '"><span class="t-exercise">' + e(x.name) + '</span><span class="sub">' + x.sets.length + ' of ' + x.target.sets + ' Sets' +
-        (x.sets.length ? ' · top ' + topWeight(x) + ' lb' : '') + '</span></button>' +
+        (x.sets.length ? ' · top ' + topOf(x) : '') + '</span></button>' +
         '<div class="ex-open"><div class="ex-head"><span class="t-exercise">' + GymLog.ui.guideLink(x.name) + '</span>' +
         '<button class="btn btn-ghost btn-sm" data-swap>Swap</button>' + (x.sets.length ? '' : '<button class="btn btn-ghost btn-sm" data-skip>Skip</button>') + '</div>' +
-        '<div class="sub">Target ' + x.target.sets + ' × ' + x.target.reps + ' at ' + x.target.weight + ' lb</div>' +
-        '<div class="sub">Last time: ' + (x.lastTime.length ? x.lastTime.map(fmt).join(', ') : 'none') + '</div>' +
-        '<div class="chips">' + (x.sets.map((t, k) => '<span class="chip' + (rec[x.exerciseId][k] ? ' pr' : '') + '">' + fmt(t) + (rec[x.exerciseId][k] ? ' &#127942; PR' : '') + '</span>').join('') || '<span class="sub">No Sets yet</span>') +
+        '<div class="sub">Target ' + TT.formatTarget(Object.assign({ type: x.type }, x.target)) + '</div>' +
+        '<div class="sub">Last time: ' + (x.lastTime.length ? x.lastTime.map(fmt(TT.typeOf(x))).join(', ') : 'none') + '</div>' +
+        '<div class="chips">' + (x.sets.map((t, k) => '<span class="chip' + (rec[x.exerciseId][k] ? ' pr' : '') + '">' + fmt(TT.typeOf(x))(t) + (rec[x.exerciseId][k] ? ' &#127942; PR' : '') + '</span>').join('') || '<span class="sub">No Sets yet</span>') +
         (x.sets.length ? '<button class="btn btn-ghost btn-sm" data-undo>Undo</button>' : '') + '</div>' +
-        stepper('Weight', 'lb', 'w', 5, 5, x.prefill.weight, 'Weight') + stepper('Reps', '', 'r', 1, 1, x.prefill.reps, 'Reps') +
+        FIELDS_OF[TT.typeOf(x)].map((k) => stepper(FIELDS[k].label.replace('Seconds', 'Time'), FIELDS[k].unit, FIELDS[k].attr, FIELDS[k].step, FIELDS[k].step, x.prefill[k], FIELDS[k].label)).join('') +
         '<button class="btn btn-log btn-block mt-4" data-log>Log Set</button></div></div>').join('') +
         '<div class="actions"><button class="btn btn-secondary" id="add-ex">+ Add exercise</button><button class="btn btn-secondary" id="switch-day">Switch day</button><button class="btn btn-secondary" id="adjust">Adjust with Claude</button></div>' +
         '<div id="change-panel"></div><datalist id="lib">' + lib.map((l) => '<option value="' + e(l.name) + '">').join('') + '</datalist>' +
@@ -59,9 +68,11 @@
         const uns = card.querySelector('[data-unskip]');
         if (uns) { uns.addEventListener('click', () => run(() => core.unskipSessionExercise(x.exerciseId))); return; }
         const toggle = card.querySelector('.ex-toggle');
-        // The Exercise being edited mid-entry (focused field, or a weight/reps typed or stepped but not yet logged) is never force-closed.
+        // The Exercise being edited mid-entry (focused field, or a weight/reps/seconds typed or stepped but not yet logged) is never force-closed.
+        const keys = FIELDS_OF[TT.typeOf(x)];
+        const input = (k) => card.querySelector('[data-' + FIELDS[k].attr + 'v]');
         card.isEditing = () => !card.classList.contains('collapsed') && (card.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' ||
-          Number(card.querySelector('[data-wv]').value) !== x.prefill.weight || Number(card.querySelector('[data-rv]').value) !== x.prefill.reps);
+          keys.some((k) => Number(input(k).value) !== x.prefill[k]));
         toggle.addEventListener('click', () => {
           el.querySelectorAll('.card[data-ex]').forEach((c) => {
             if (c !== card && c.isEditing && !c.classList.contains('collapsed') && !c.isEditing()) { c.classList.add('collapsed'); c.querySelector('.ex-toggle').setAttribute('aria-expanded', 'false'); }
@@ -73,15 +84,20 @@
         card.querySelector('[data-swap]').addEventListener('click', () => askName('Swap', (ref) => core.swapSessionExercise(x.exerciseId, ref)));
         const sk = card.querySelector('[data-skip]');
         if (sk) sk.addEventListener('click', () => run(() => core.skipSessionExercise(x.exerciseId)));
-        let w = x.prefill.weight, r = x.prefill.reps;
-        const wv = card.querySelector('[data-wv]'), rv = card.querySelector('[data-rv]');
-        // Typed value: accepted only if a number >= min (reps must be whole); otherwise revert to the previous value.
-        const typed = (inp, prev, min, whole) => { const n = inp.value.trim() === '' ? NaN : Number(inp.value); return Number.isFinite(n) && n >= min && (!whole || Number.isInteger(n)) ? n : prev; };
-        const commit = () => { w = typed(wv, w, 0, false); r = typed(rv, r, 1, true); wv.value = w; rv.value = r; };
-        wv.addEventListener('change', commit); rv.addEventListener('change', commit);
-        card.querySelectorAll('[data-w]').forEach((b) => b.addEventListener('click', () => { commit(); w = Math.max(0, w + Number(b.dataset.w)); wv.value = w; }));
-        card.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => { commit(); r = Math.max(1, r + Number(b.dataset.r)); rv.value = r; }));
-        card.querySelector('[data-log]').addEventListener('click', () => { commit(); core.logSet(x.exerciseId, w, r); focusId = x.exerciseId; advance = true; openSession(); });
+        const val = {};
+        keys.forEach((k) => { val[k] = x.prefill[k]; });
+        // Typed value: accepted only if a number within min..max (whole where needed); otherwise revert to the previous value.
+        const typed = (k, inp) => { const f = FIELDS[k], n = inp.value.trim() === '' ? NaN : Number(inp.value); return Number.isFinite(n) && n >= f.min && (f.max === undefined || n <= f.max) && (!f.whole || Number.isInteger(n)) ? n : val[k]; };
+        const commit = () => keys.forEach((k) => { val[k] = typed(k, input(k)); input(k).value = val[k]; });
+        keys.forEach((k) => {
+          const f = FIELDS[k];
+          input(k).addEventListener('change', commit);
+          card.querySelectorAll('[data-' + f.attr + ']').forEach((b) => b.addEventListener('click', () => {
+            commit();
+            val[k] = Math.min(f.max === undefined ? Infinity : f.max, Math.max(f.min, val[k] + Number(b.dataset[f.attr]))); input(k).value = val[k];
+          }));
+        });
+        card.querySelector('[data-log]').addEventListener('click', () => { commit(); core.logSet(x.exerciseId, Object.assign({}, val)); focusId = x.exerciseId; advance = true; openSession(); });
         const u = card.querySelector('[data-undo]');
         if (u) u.addEventListener('click', () => { core.undoLastSet(x.exerciseId); focusId = x.exerciseId; openSession(); });
       });

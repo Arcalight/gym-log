@@ -14,7 +14,7 @@ GymLog.ui.registerTab({
       // A Session was finished today: show how it went, not a big card for the next day.
       html += '<button class="card tap" data-recap="' + e(recap.sessionId) + '"><div class="card-title">Done today</div><h2 class="upnext-name">' + e(recap.dayName) + '</h2>' +
         '<div class="chips"><span class="chip">' + recap.totalSets + (recap.totalSets === 1 ? ' Set' : ' Sets') + ' logged</span><span class="chip">' + GymLog.ui.fmtDuration(recap.durationMs) + '</span>' +
-        recap.personalRecords.map((r) => '<span class="chip pr">&#127942; ' + e(r.name) + ' ' + r.weight + ' lb</span>').join('') + '</div>' +
+        recap.personalRecords.map((r) => '<span class="chip pr">&#127942; ' + e(r.name) + ' ' + GymLog.ui.recordText(r) + '</span>').join('') + '</div>' +
         '<div class="sub">Tap for the full Summary</div>' +
         (recap.next ? '<div class="sub mt-3">Next: ' + e(recap.next.name) + ', ' + e(recap.next.weekday) + '</div>' : '') + '</button>';
       const later = [sch.upNext].concat(sch.comingUp).filter(Boolean).slice(0, 3);
@@ -28,7 +28,7 @@ GymLog.ui.registerTab({
       const held = core.getTodayVersion(u.dayId); // "Use for today only": revised Exercises, held until Start or Back to normal plan
       html += '<div class="card"><div class="sub">Up next · ' + e(fmt(u.date)) + '</div><h2 class="upnext-name">' + e(u.name) + '</h2>' +
         (held ? '<div class="chips"><span class="chip good">Adjusted for today</span></div>' : '') + '<div class="list">' +
-        (held ? held.exercises : u.exercises).map((x) => '<div class="list-row"><span class="grow">' + GymLog.ui.guideLink(x.name) + '</span><span class="val">' + x.sets + ' × ' + x.reps + ' @ ' + x.weight + ' lb</span></div>').join('') +
+        (held ? held.exercises : u.exercises).map((x) => '<div class="list-row"><span class="grow">' + GymLog.ui.guideLink(x.name) + '</span><span class="val">' + GymLog.exerciseTypes.formatTarget(x) + '</span></div>').join('') +
         '</div><div class="sub mt-3">' + (sch.lastSession ? 'Last Session: ' + e(sch.lastSession.dayName) + ', ' + ago(sch.lastSession.daysAgo) : 'No Sessions yet') + '</div>' +
         '<button class="btn btn-primary btn-lg btn-block mt-3" data-start="' + e(u.dayId) + '">Start ' + e(u.name) + '</button>' +
         (held ? '<button class="btn btn-ghost btn-block mt-3" data-normal>Back to normal plan</button>' : '') +

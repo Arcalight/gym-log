@@ -34,15 +34,29 @@ GymLog.ui.registerTab({
       el.querySelector('#addday').addEventListener('click', () => attempt(() => core.addWorkoutDay(el.querySelector('#newday').value)));
     }
 
+    const TT = GymLog.exerciseTypes;
+    // Three-way type selector (the shared .seg control; each button keeps the 44px tap target).
+    const typeSeg = (x) => '<div class="seg type-seg" role="group" aria-label="Exercise type">' + TT.TYPES.map((t) =>
+      '<button data-type="' + t + '" class="' + (TT.typeOf(x) === t ? 'on' : '') + '" aria-pressed="' + (TT.typeOf(x) === t) + '">' + TT.LABELS[t] + '</button>').join('') + '</div>';
+
     function drawDay(plan, d) {
       const nums = (x, k) => '<div class="stepper compact"><button class="step" data-ex="' + e(x.id) + '" data-k="' + k + '" data-by="-1" aria-label="Fewer ' + k + '">−</button><output>' + x[k] + '</output><button class="step" data-ex="' + e(x.id) + '" data-k="' + k + '" data-by="1" aria-label="More ' + k + '">+</button></div>';
+      // Target inputs that fit the type: Sets always; Reps for Weighted and Bodyweight; Weight for Weighted; Seconds (5-second steps) for Timed.
+      const secs = (x) => '<div class="stepper compact"><button class="step" data-ex="' + e(x.id) + '" data-k="seconds" data-by="-' + TT.SECONDS.step + '" aria-label="5 seconds less">−</button>' +
+        '<input class="input num secs" type="number" inputmode="numeric" min="' + TT.SECONDS.min + '" max="' + TT.SECONDS.max + '" step="' + TT.SECONDS.step + '" value="' + x.seconds + '" aria-label="Seconds">' +
+        '<button class="step" data-ex="' + e(x.id) + '" data-k="seconds" data-by="' + TT.SECONDS.step + '" aria-label="5 seconds more">+</button></div>';
+      const params = (x) => {
+        const type = TT.typeOf(x);
+        return '<div class="param"><span class="sub">Sets</span>' + nums(x, 'sets') + '</div>' +
+          (type === 'timed' ? '<div class="param"><span class="sub">Seconds</span>' + secs(x) + '</div>' : '<div class="param"><span class="sub">Reps</span>' + nums(x, 'reps') + '</div>') +
+          (type === 'weighted' ? '<div class="param"><span class="sub">Weight (lb)</span><input class="input num wt" type="number" inputmode="decimal" min="0" step="5" value="' + x.weight + '" aria-label="Weight in lb"></div>' : '');
+      };
       el.innerHTML = msg() + libraryList() +
         '<div class="card"><div class="row tight"><button class="btn btn-ghost" id="back">&#8249; Plan</button></div><label class="field mt-2">Workout Day name<input id="dayname" value="' + e(d.name) + '"></label></div>' +
         d.exercises.map((x, i) =>
           '<div class="card plan-ex" data-ex="' + e(x.id) + '">' +
           '<div class="row tight"><input class="input exname" value="' + e(x.name) + '" aria-label="Exercise name"><button class="btn btn-ghost btn-sm" data-guide="' + e(x.name) + '" aria-label="How to do ' + e(x.name) + '">Guide</button>' + moveBtns(i === 0, i === d.exercises.length - 1) + '</div>' +
-          '<div class="param-row"><div class="param"><span class="sub">Sets</span>' + nums(x, 'sets') + '</div><div class="param"><span class="sub">Reps</span>' + nums(x, 'reps') + '</div>' +
-          '<div class="param"><span class="sub">Weight (lb)</span><input class="input num wt" type="number" inputmode="decimal" min="0" step="5" value="' + x.weight + '" aria-label="Weight in lb"></div></div>' +
+          typeSeg(x) + '<div class="param-row">' + params(x) + '</div>' +
           '<div class="row">' + (swapping === x.id
             ? '<input class="input swapname" list="exlib" placeholder="Replace with..." aria-label="Replacement Exercise"><button class="btn btn-primary doswap">Swap</button>'
             : '<button class="btn btn-secondary swap">Swap</button><button class="btn btn-danger remove">Remove</button>') + '</div></div>').join('') +
@@ -60,9 +74,12 @@ GymLog.ui.registerTab({
       onAll('.plan-ex .swap', 'click', (n) => { swapping = exId(n); draw(); });
       onAll('.plan-ex .doswap', 'click', (n) => attempt(() => { core.swapExercise(d.id, exId(n), n.parentNode.querySelector('.swapname').value); swapping = null; }));
       onAll('.plan-ex .wt', 'change', (n) => attempt(() => core.updateTarget(d.id, exId(n), { weight: Number(n.value) })));
+      onAll('.plan-ex .secs', 'change', (n) => attempt(() => core.updateTarget(d.id, exId(n), { seconds: Number(n.value) })));
+      onAll('.type-seg button', 'click', (n) => attempt(() => core.updateTarget(d.id, exId(n), { type: n.dataset.type })));
       onAll('.step', 'click', (n) => {
         const x = d.exercises.find((y) => y.id === n.dataset.ex);
-        attempt(() => core.updateTarget(d.id, x.id, { [n.dataset.k]: Math.max(1, x[n.dataset.k] + Number(n.dataset.by)) }));
+        const max = n.dataset.k === 'seconds' ? TT.SECONDS.max : Infinity;
+        attempt(() => core.updateTarget(d.id, x.id, { [n.dataset.k]: Math.min(max, Math.max(1, x[n.dataset.k] + Number(n.dataset.by))) }));
       });
     }
 

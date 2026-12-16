@@ -128,7 +128,7 @@ GymLog.ui.openPlanBuilder = function (opts) {
     body.innerHTML = errorBox() +
       '<p class="sub">Here is the plan ' + (fromPaste ? 'from your AI' : 'Claude proposes') + '. Weights are suggested starting points in pounds; adjust them as you go. Nothing changes until you accept.</p>' +
       plan.days.map((d) => '<div class="card"><div class="t-exercise">' + esc(d.name) + '</div>' +
-        d.exercises.map((x) => '<div class="list-row"><span>' + GymLog.ui.guideLink(x.name) + '</span><span class="val"><b>' + x.sets + ' x ' + x.reps + '</b>' + (x.weight ? ' at ' + x.weight + ' lb' : ' bodyweight') + '</span></div>').join('') + '</div>').join('') +
+        d.exercises.map((x) => '<div class="list-row"><span>' + GymLog.ui.guideLink(x.name) + '</span><span class="val"><b>' + GymLog.exerciseTypes.formatTarget(x) + '</b></span></div>').join('') + '</div>').join('') +
       (core.getApiKey() ? '<p class="sub mt-3" id="pbdisclose">' + esc(GymLog.guidePrompts.disclosure) + '</p>' : '') +
       '<div class="actions"><button class="btn btn-primary btn-lg" id="pbaccept">Accept plan</button></div>' +
       (fromPaste ? '<div class="actions"><button class="btn btn-ghost" id="pbcancel">Cancel</button></div>' : '<div class="card mt-4"><h3 class="card-title">Not quite right?</h3><label class="field">Feedback for Claude<textarea id="pbfb" rows="2" placeholder="e.g. Fewer exercises, no squats">' + esc(feedback) + '</textarea></label>' +

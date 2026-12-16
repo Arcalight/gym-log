@@ -151,6 +151,8 @@ h1, h2, h3, p { margin: 0; }
 .stepper output, .stepper-input { min-width: 76px; text-align: center; font-size: 40px; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
 .stepper.compact { gap: 0; margin-left: 0; background: var(--fill); border-radius: var(--r-btn); }
 .stepper.compact button { width: var(--tap); height: var(--tap); font-size: 24px; background: none; border-radius: var(--r-btn); }
+.stepper.compact .input { width: 64px; min-height: var(--tap); margin-top: 0; padding: 0; border: 0; background: none; text-align: center; font-size: 18px; font-weight: 650; }
+.type-seg { margin: var(--s3) 0; }
 .stepper.compact output { min-width: 24px; font-size: 18px; font-weight: 650; letter-spacing: 0; }
 
 /* ---------- Form fields ---------- */

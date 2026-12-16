@@ -2,23 +2,29 @@
 (function () {
   const e = GymLog.ui.esc;
 
+  const TT = GymLog.exerciseTypes;
+  // The number plotted for a point: weight, reps or seconds (getExerciseHistory returns one type only, so never a mix).
+  const val = (p) => (p.seconds !== undefined ? p.seconds : p.weight !== undefined ? p.weight : p.reps);
+  const unit = (p) => ({ weighted: 'lb', bodyweight: 'reps', timed: 'sec' })[TT.typeOf(p)];
+
   function chart(points) {
     const W = 320, H = 170, L = 38, R = 12, T = 14, B = 24;
     if (!points.length) return '<div class="sub">No Sets logged yet.</div>';
-    const ws = points.map((p) => p.weight);
+    const ws = points.map(val);
     let lo = Math.min.apply(null, ws), hi = Math.max.apply(null, ws);
     if (lo === hi) { lo -= 5; hi += 5; }
     const x = (i) => L + (points.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (points.length - 1));
     const y = (w) => T + (hi - w) * (H - T - B) / (hi - lo);
-    const line = points.map((p, i) => x(i) + ',' + y(p.weight)).join(' ');
+    const line = points.map((p, i) => x(i) + ',' + y(val(p))).join(' ');
     const d = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Best Set over time">' +
+      '<text x="' + L + '" y="' + (T - 3) + '" font-size="11">' + unit(points[0]) + '</text>' +
       '<text x="' + (L - 6) + '" y="' + (T + 4) + '" text-anchor="end" font-size="11">' + hi + '</text>' +
       '<text x="' + (L - 6) + '" y="' + (H - B + 4) + '" text-anchor="end" font-size="11">' + lo + '</text>' +
       '<line class="axis" x1="' + L + '" y1="' + (H - B) + '" x2="' + (W - R) + '" y2="' + (H - B) + '"/>' +
       '<line class="axis" x1="' + L + '" y1="' + T + '" x2="' + (W - R) + '" y2="' + T + '" stroke-dasharray="3 4"/>' +
       (points.length > 1 ? '<polyline class="ln" points="' + line + '" stroke-linejoin="round" stroke-linecap="round"/>' : '') +
-      points.map((p, i) => '<circle class="pt" cx="' + x(i) + '" cy="' + y(p.weight) + '" r="4.5"><title>' + p.weight + ' lb x ' + p.reps + '</title></circle>').join('') +
+      points.map((p, i) => '<circle class="pt" cx="' + x(i) + '" cy="' + y(val(p)) + '" r="4.5"><title>' + TT.formatSet(TT.typeOf(p), p) + '</title></circle>').join('') +
       '<text x="' + L + '" y="' + (H - 6) + '" font-size="11">' + d(points[0].finishedAt) + '</text>' +
       '<text x="' + (W - R) + '" y="' + (H - 6) + '" text-anchor="end" font-size="11">' + d(points[points.length - 1].finishedAt) + '</text></svg>';
   }

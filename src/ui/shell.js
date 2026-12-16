@@ -6,6 +6,8 @@ GymLog.ui = (function () {
   let ctx = null, current = null;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  // A Personal Record (or Best Set) value in the unit of its Exercise type: '135 lb', '20 reps', '45 sec'.
+  const recordText = (r) => { const t = GymLog.exerciseTypes.typeOf(r); return t === 'timed' ? r.seconds + ' sec' : t === 'bodyweight' ? r.reps + (r.reps === 1 ? ' rep' : ' reps') : r.weight + ' lb'; };
   const fmtDuration = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; };
 
   // The one inline error box (role=alert). Every screen and sheet uses this; the message is escaped here.
@@ -50,7 +52,7 @@ GymLog.ui = (function () {
 
   return {
     core: () => ctx.core,
-    esc, errorBox, openScreen, icons, fmtDuration,
+    esc, errorBox, openScreen, icons, fmtDuration, recordText,
     onShow: (h) => hooks.push(h),
     registerTab: (tab) => tabs.push(tab),
     start(context) {

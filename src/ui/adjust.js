@@ -20,7 +20,7 @@ GymLog.ui.openAdjust = function (opts) {
   backdrop.querySelector('.x').addEventListener('click', close);
   const on = (sel, ev, fn) => { const n = body.querySelector(sel); if (n) n.addEventListener(ev, fn); };
   const errorBox = () => (error ? GymLog.ui.errorBox(error.message) : '');
-  const target = (t) => t.sets + ' x ' + t.reps + (t.weight ? ' at ' + t.weight + ' lb' : ' bodyweight');
+  const target = GymLog.exerciseTypes.formatTarget; // '3 x 8 at 135 lb', '3 x 15', '3 x 30 sec'
 
   function drawRequest() {
     const sent = core.getAdjustRequestPreview({ dayId, quick: chosen, note });
