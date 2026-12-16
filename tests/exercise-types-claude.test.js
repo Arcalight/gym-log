@@ -115,7 +115,8 @@ test('Adjust: typed replies are validated the same way and the diff shows type c
   assertEqual(r.changes.added, [{ name: 'Plank' }]);
   ({ core } = setup(AD([{ name: 'Bench Press', type: 'timed', sets: 3, seconds: 30 }])));
   r = await core.proposeAdjustment({ dayId: 'day-push' });
-  assertEqual(r.changes.changed, [{ name: 'Bench Press', from: { sets: 3, reps: 8, weight: 135 }, to: { type: 'timed', sets: 3, seconds: 30 } }]);
+  // Bench Press already exists as Weighted, so Claude's type is ignored and the Target is rebuilt for Weighted.
+  assertEqual(r.changes.changed, [{ name: 'Bench Press', from: { sets: 3, reps: 8, weight: 135 }, to: { sets: 3, reps: 10, weight: 0 } }]);
 });
 
 test('Adjust: the request text shows typed Targets, and the schema and prompt explain types', async () => {
@@ -157,7 +158,7 @@ test('Adjust during a Session: typed Exercises join the Session; an Exercise wit
   core.applyAdjustment({ mode: 'today' });
   const s = core.getActiveSession();
   const bench = s.exercises.find((e) => e.exerciseId === 'ex-bench-press');
-  assertEqual([bench.type, bench.target, bench.sets], [undefined, { sets: 3, reps: 8, weight: 135 }, [{ weight: 135, reps: 8 }]]);
+  assertEqual([bench.type, bench.target, bench.sets], [undefined, { sets: 3, reps: 10, weight: 0 }, [{ weight: 135, reps: 8 }]]);
   assertEqual(s.exercises.find((e) => e.name === 'Plank').target, { sets: 3, seconds: 45 });
 });
 })();

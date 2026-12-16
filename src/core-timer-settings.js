@@ -1,5 +1,5 @@
 /* Core module: the Rest timer setting (on/off and length), stored on the phone and included in backups.
-   Only the setting lives here; the countdown itself is UI-side (src/countdown.js, src/ui/rest-timer.js). */
+   Only the setting lives here; the countdown itself is UI-side (src/countdown.js, driven by src/ui/hold-timer.js). */
 (function () {
   const KEY = 'restTimer';
   const LENGTHS = [30, 60, 90, 120, 180];
@@ -11,7 +11,7 @@
   GymLog.registerCoreModule('timerSettings', (ctx) => ({
     getRestTimer() {
       const s = ctx.storage.read(KEY);
-      return s ? { enabled: s.enabled === true, seconds: s.seconds } : ctx.copy(DEFAULT);
+      return isValid(s) ? { enabled: s.enabled, seconds: s.seconds } : ctx.copy(DEFAULT); // anything unreadable or invalid in storage: the default
     },
     // Rejects anything but { enabled: true|false, seconds: 30|60|90|120|180 }; nothing is saved then.
     saveRestTimer(s) {

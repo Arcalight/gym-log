@@ -59,6 +59,18 @@ GymLog.exerciseTypes = (function () {
     out.sets = [];
     return out;
   }
+  // Seconds stepper (Session screen and plan editor): +/- 5 staying on the 5-second grid; an off-grid typed value (7, 45) steps to the next
+  // grid value in the direction pressed. direction > 0 is up, otherwise down. Never below 5 or above 600 through the stepper.
+  function stepSeconds(current, direction) {
+    const g = SECONDS.step;
+    const next = direction > 0 ? (Math.floor(current / g) + 1) * g : (Math.ceil(current / g) - 1) * g;
+    return Math.min(SECONDS.max, Math.max(g, next));
+  }
+  // True for a stored plan Exercise ({ id, name, type?, ...Target fields }) with exactly the fields of its type. Used by backup import
+  // and by Undo of Make permanent, so one rule decides what a saved Workout Day may contain.
+  const nonEmpty = (v) => typeof v === 'string' && v.length > 0;
+  const isPlanExercise = (x) => !!x && typeof x === 'object' && nonEmpty(x.id) && nonEmpty(x.name) && (x.type === undefined || isType(x.type)) && shapeProblem(x) === null;
+  const isPlanDay = (d) => !!d && typeof d === 'object' && !Array.isArray(d) && nonEmpty(d.id) && nonEmpty(d.name) && Array.isArray(d.exercises) && d.exercises.every(isPlanExercise);
   // A plain-language problem when `x` carries a field its type forbids, or lacks / mis-sizes one it needs; else null.
   // Used by backup import. (Plan editing and Claude replies check their own limits but call the same field lists.)
   function shapeProblem(x, opts) {
@@ -151,5 +163,5 @@ GymLog.exerciseTypes = (function () {
   }
   const bestSetOf = (type, sets) => sets.reduce((b, s) => betterSet(type, b, s), null);
 
-  return { TYPES, LABELS, SECONDS, isType, typeOf, secondsOk, defaultTypeForName, targetOf, snapshotOf, shapeProblem, setProblem, replyExercise, promptTarget, setShape, recentOf, recentText, formatTarget, formatSet, betterSet, bestSetOf };
+  return { TYPES, LABELS, SECONDS, stepSeconds, isPlanExercise, isPlanDay, isType, typeOf, secondsOk, defaultTypeForName, targetOf, snapshotOf, shapeProblem, setProblem, replyExercise, promptTarget, setShape, recentOf, recentText, formatTarget, formatSet, betterSet, bestSetOf };
 })();
