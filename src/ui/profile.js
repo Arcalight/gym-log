@@ -24,7 +24,8 @@ GymLog.ui.openProfile = function () {
     const p = core.getProfile(), b = p.background;
     const freqs = core.trainingFrequencyOptions().map((f) => f.kind === 'everyOtherDay' ? ['eod', 'Every other day'] : ['d' + f.days, f.days + ' days a week']);
     body.innerHTML =
-      '<div class="card"><h3 class="card-title">About you</h3>' + txt('Age', 'age', p.age, 'number') + txt('Weight (lb)', 'weightLb', p.weightLb, 'number') +
+      '<div class="card"><h3 class="card-title">About you</h3>' + txt('First name (optional)', 'firstName', p.firstName) +
+        '<p class="sub">Used for the greeting on Today. Stays on this phone and is never sent to Claude.</p>' + txt('Age', 'age', p.age, 'number') + txt('Weight (lb)', 'weightLb', p.weightLb, 'number') +
         txt('Height (in)', 'heightIn', p.heightIn, 'number') + sel('Sex (optional)', 'sex', [['female', 'Female'], ['male', 'Male'], ['other', 'Other']], p.sex) + '</div>' +
       '<div class="card"><h3 class="card-title">Goals &amp; schedule</h3>' + txt('Goal', 'goal', p.goal) + sel('Training frequency', 'trainingFrequency', freqs, freqKey(p.trainingFrequency)) +
         txt('Time per Session (min)', 'timePerWorkoutMin', p.timePerWorkoutMin, 'number') +

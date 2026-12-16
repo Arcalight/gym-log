@@ -30,6 +30,7 @@
   const validProfile = (v) => isObj(v) &&
     ['age', 'weightLb', 'heightIn', 'timePerWorkoutMin'].every((k) => optNum(v[k])) &&
     ['sex', 'goal', 'injuries'].every((k) => optStr(v[k])) &&
+    (v.firstName === undefined || v.firstName === null || (typeof v.firstName === 'string' && v.firstName.length <= 40)) &&
     (v.trainingFrequency === undefined || v.trainingFrequency === null || isObj(v.trainingFrequency)) &&
     (v.equipment === undefined || each(v.equipment, (e) => typeof e === 'string')) &&
     // background values are text, or a number (years trained), or empty

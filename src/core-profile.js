@@ -11,10 +11,11 @@
   const FREQUENCIES = [2, 3, 4, 5].map((days) => ({ kind: 'daysPerWeek', days })).concat([{ kind: 'everyOtherDay' }]);
 
   const emptyProfile = () => ({
-    age: null, weightLb: null, heightIn: null, sex: null, goal: null,
+    firstName: null, age: null, weightLb: null, heightIn: null, sex: null, goal: null,
     trainingFrequency: null, timePerWorkoutMin: null, equipment: [], injuries: null,
     background: { experience: null, yearsTrained: null, lastTrainedRegularly: null, currentCondition: null, history: null },
   });
+  const NAME_MAX = 40; // first name: optional, short, never sent to Claude
   const blank = (v) => (v === undefined || v === null || v === '' ? null : v);
 
   GymLog.registerCoreModule('profile', (ctx) => {
@@ -34,6 +35,11 @@
           if (k === 'background' || k === 'equipment' || k === 'trainingFrequency') continue;
           if (!(k in p)) throw new Error('unknown Profile field ' + k);
           p[k] = blank(patch[k]);
+          if (k === 'firstName') {
+            if (p[k] !== null && typeof p[k] !== 'string') throw new Error('First name must be text');
+            p[k] = p[k] === null ? null : p[k].trim() || null;
+            if (p[k] !== null && p[k].length > NAME_MAX) throw new Error('First name can be at most ' + NAME_MAX + ' characters');
+          }
         }
         if (equipment !== undefined) p.equipment = ctx.copy(equipment || []);
         if (trainingFrequency !== undefined) {

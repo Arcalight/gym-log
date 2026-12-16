@@ -31,7 +31,6 @@ These are my personal notes, taken while using the gym log app at the gym. I use
 
 ### Personalization
 
-- [ ] **Profile name and welcome message.** Add a name to the profile and possibly a welcome message to make the app feel more personal.
 
 ### Feedback
 
@@ -42,6 +41,8 @@ These are my personal notes, taken while using the gym log app at the gym. I use
 - [ ]
 
 ## Done
+
+- [x] **Profile name and welcome message.** Add a name to the profile and possibly a welcome message to make the app feel more personal. _(implemented, awaiting owner confirmation)_
 
 - [x] **Collapsible exercises during a session.** Exercises in a workout should be collapsible while I'm mid-session. Goal: make it clear at a glance which exercise I'm currently on and reduce clutter. _(implemented, awaiting owner confirmation)_
 

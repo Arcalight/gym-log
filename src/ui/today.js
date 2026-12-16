@@ -7,7 +7,8 @@ GymLog.ui.registerTab({
     const sch = core.getSchedule({ now: Date.now() });
     const fmt = (iso) => { const p = iso.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); };
     const ago = (n) => (n <= 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago');
-    let html = GymLog.ui.adjustUndoCard(core);
+    const greeting = core.getGreeting({ now: Date.now() });
+    let html = (greeting ? '<p class="greeting">' + e(greeting) + '</p>' : '') + GymLog.ui.adjustUndoCard(core);
     const recap = core.getTodayRecap({ now: Date.now() });
     if (recap) {
       // A Session was finished today: show how it went, not a big card for the next day.

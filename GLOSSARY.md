@@ -49,5 +49,5 @@ The heaviest weight lifted for an Exercise at one or more reps. A best single-Se
 _Avoid_: PR (in prose), max, 1RM
 
 **Profile**:
-A person's own details used to tailor a Workout Plan: age, weight, goals, training frequency (a number of days per week, or every other day), injuries, equipment, and training history. All optional. Every person who uses the app has their own.
+A person's own details used to tailor a Workout Plan: age, weight, goals, training frequency (a number of days per week, or every other day), injuries, equipment, and training history, plus an optional first name used only for the Today greeting (never sent to Claude). All optional. Every person who uses the app has their own.
 _Avoid_: Account, settings
