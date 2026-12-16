@@ -85,18 +85,24 @@
       return { text, includesRecentResults: recent.length > 0, dayName: c.dayName, inSession: c.inSession };
     }
 
+    // Claude may choose the type of NEW Exercises only. An Exercise already in the library or plan (matched by name, as withIds does) keeps
+    // its type; if the reply's Target was for another type it is rebuilt for the kept type (defaults for missing fields, sets kept).
+    function conform(exercises) {
+      const known = (ctx.storage.read(LIB_KEY) || []).concat(ctx.getPlan().days.reduce((a, d) => a.concat(d.exercises), []));
+      return exercises.map((e) => {
+        const k = known.find((l) => same(l.name, e.name));
+        if (!k || T().typeOf(k) === T().typeOf(e)) return e;
+        return Object.assign({ name: e.name }, T().targetOf(T().typeOf(k), { sets: e.sets }));
+      });
+    }
     // Gives each proposed Exercise its library id (matched by name) or a new library entry. Persists the library if it grew or changed.
-    function withIds(exercises, permanent) {
+    function withIds(exercises) {
       const lib = ctx.storage.read(LIB_KEY) || []; // key owned by core-plan.js
       let grew = false;
       ctx.getPlan().days.forEach((d) => d.exercises.forEach((x) => { if (!lib.some((l) => l.id === x.id)) { lib.push(Object.assign({ id: x.id, name: x.name }, x.type ? { type: x.type } : {})); grew = true; } }));
       const out = exercises.map((e) => {
         let entry = lib.find((l) => same(l.name, e.name));
         if (!entry) { entry = Object.assign({ id: ctx.newId('ex'), name: e.name }, e.type ? { type: e.type } : {}); lib.push(entry); grew = true; }
-        else if (permanent && T().typeOf(entry) !== T().typeOf(e)) { // one Exercise, one type: Make permanent moves the library with the plan; today only does not
-          if (e.type) entry.type = e.type; else delete entry.type;
-          grew = true;
-        }
         return Object.assign({ id: entry.id, name: entry.name }, T().targetOf(T().typeOf(e), e));
       });
       if (grew) ctx.storage.write(LIB_KEY, lib);
@@ -111,6 +117,7 @@
       const entry = history[index];
       const now = ctx.getPlan().days.find((d) => d.id === entry.dayId);
       if (!now) return { entry, index, problem: 'That Workout Day is no longer in your plan, so the change cannot be undone.' };
+      if (!T().isPlanDay(entry.previous)) return { entry, index, problem: 'The earlier version of this Workout Day in the history is damaged, so it was not put back. Nothing was changed.' };
       if (JSON.stringify(now) !== JSON.stringify(entry.applied)) return { entry, index, problem: 'This Workout Day has been changed since, so the earlier version was not put back. Nothing was changed.' };
       return { entry, index };
     }
@@ -131,7 +138,7 @@
         const plan = ctx.getPlan();
         const day = plan.days.find((d) => d.id === pending.dayId);
         if (!day && (mode === 'permanent' || !session)) throw new Error('That Workout Day no longer exists');
-        const next = withIds(pending.exercises, mode === 'permanent');
+        const next = withIds(conform(pending.exercises));
         if (mode === 'permanent') {
           const history = ctx.storage.read(HISTORY_KEY) || [];
           const previous = ctx.copy(day);
@@ -197,8 +204,9 @@
         } catch (e) { return fail(e && MESSAGES[e.kind] ? e.kind : 'unknown'); }
         let raw = null;
         try { raw = JSON.parse(text); } catch (e) { raw = null; }
-        const exercises = validExercises(raw);
-        if (!exercises) return fail('invalid');
+        const valid = validExercises(raw);
+        if (!valid) return fail('invalid');
+        const exercises = conform(valid);
         pending = { dayId: c.dayId, exercises };
         return { status: 'ok', proposal: { name: c.dayName, exercises: ctx.copy(exercises) }, changes: diff(c.base, exercises) };
       },

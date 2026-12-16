@@ -79,7 +79,7 @@ GymLog.ui.registerTab({
       onAll('.step', 'click', (n) => {
         const x = d.exercises.find((y) => y.id === n.dataset.ex);
         const max = n.dataset.k === 'seconds' ? TT.SECONDS.max : Infinity;
-        attempt(() => core.updateTarget(d.id, x.id, { [n.dataset.k]: Math.min(max, Math.max(1, x[n.dataset.k] + Number(n.dataset.by))) }));
+        attempt(() => core.updateTarget(d.id, x.id, { [n.dataset.k]: n.dataset.k === 'seconds' ? TT.stepSeconds(x.seconds, Number(n.dataset.by)) : Math.min(max, Math.max(1, x[n.dataset.k] + Number(n.dataset.by))) }));
       });
     }
 

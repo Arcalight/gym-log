@@ -49,13 +49,12 @@
     restTimer: (v) => GymLog.restTimerSetting.isValid(v),
     feedbackNotes: (v) => each(v, (n) => isObj(n) && isStr(n.id) && typeof n.createdAt === 'number' && isFinite(n.createdAt) &&
       typeof n.text === 'string' && n.text.length <= 2000 && typeof n.context === 'string' && n.context.length <= 40) && v.length <= 200,
-    workoutDayHistory: (v) => each(v, (h) => isObj(h) && isStr(h.dayId) && typeof h.replacedAt === 'number' && isFinite(h.replacedAt) && isObj(h.previous) && isObj(h.applied)),
+    workoutDayHistory: (v) => each(v, (h) => isObj(h) && isStr(h.dayId) && typeof h.replacedAt === 'number' && isFinite(h.replacedAt) && T().isPlanDay(h.previous) && T().isPlanDay(h.applied)),
     exerciseGuides: (v) => isObj(v) && Object.keys(v).every((k) => isObj(v[k]) && guideText(v[k].equipment) && guideText(v[k].setup) &&
       guideText(v[k].easier) && guideList(v[k].steps) && guideList(v[k].mistakes)),
     profile: validProfile,
     claudeModel: (v) => isStr(v),
-    workoutPlan: (v) => isObj(v) && each(v.days, (d) => isObj(d) && isStr(d.id) && isStr(d.name) &&
-      each(d.exercises, (x) => isObj(x) && isStr(x.id) && isStr(x.name) && typeOk(x.type) && target(x, x.type))),
+    workoutPlan: (v) => isObj(v) && each(v.days, (d) => T().isPlanDay(d)),
     exerciseLibrary: (v) => each(v, (l) => isObj(l) && isStr(l.id) && isStr(l.name) && typeOk(l.type)),
     sessions: (v) => each(v, (s) => isObj(s) && isStr(s.id) && (s.status === 'active' || s.status === 'finished') &&
       typeof s.startedAt === 'number' && isStr(s.dayId) && typeof s.dayName === 'string' &&

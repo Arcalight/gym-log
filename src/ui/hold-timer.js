@@ -1,6 +1,7 @@
 /* The app's single timer: one in-memory countdown shared by the Session screen and the in-progress banner. It serves the
    Hold timer (tied to an Exercise) and the optional Rest timer (tied to the Session); only one of them exists at a time.
-   Rule: a Hold timer starts even while a Rest is running and cancels it; a Rest never starts while a Hold timer exists.
+   The file keeps its name but is the single app timer for both Hold and Rest. Priority rules: starting a Hold cancels a running or
+   finished Rest; a Rest never starts while a Hold exists.
    Never stored or backed up; a reload drops it (docs/adr/0002). The countdown maths lives in GymLog.createCountdown;
    this file only keeps which Exercise it belongs to and drives refreshes (250 ms while visible, and on visibilitychange). */
 GymLog.ui.holdTimer = (function () {

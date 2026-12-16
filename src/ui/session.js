@@ -141,7 +141,7 @@
           input(k).addEventListener('change', commit);
           card.querySelectorAll('[data-' + f.attr + ']').forEach((b) => b.addEventListener('click', () => {
             commit();
-            val[k] = Math.min(f.max === undefined ? Infinity : f.max, Math.max(f.min, val[k] + Number(b.dataset[f.attr]))); input(k).value = val[k];
+            val[k] = k === 'seconds' ? TT.stepSeconds(val[k], Number(b.dataset[f.attr])) : Math.min(f.max === undefined ? Infinity : f.max, Math.max(f.min, val[k] + Number(b.dataset[f.attr]))); input(k).value = val[k];
           }));
         });
         card.querySelector('[data-log]').addEventListener('click', () => { commit(); core.logSet(x.exerciseId, Object.assign({}, val)); afterLog(); focusId = x.exerciseId; advance = true; openSession(); });

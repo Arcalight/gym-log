@@ -57,7 +57,7 @@ A Best Set that beats every earlier one for that Exercise: the heaviest weight a
 _Avoid_: PR (in prose), max, 1RM, Volume
 
 **Hold timer**:
-A countdown a person starts for a Timed Set, showing the remaining seconds. Never logs a Set by itself. Alerts (sound, screen flash, vibration where the phone allows) only while the app is open.
+A countdown a person starts for a Set of a Timed Exercise, showing the remaining seconds. Never logs a Set by itself. Alerts (sound, screen flash, vibration where the phone allows) only while the app is open.
 _Avoid_: Stopwatch
 
 **Rest timer**:
