@@ -1,10 +1,12 @@
-/* The app's single Hold timer: one in-memory countdown shared by the Session screen and the in-progress banner.
+/* The app's single timer: one in-memory countdown shared by the Session screen and the in-progress banner. It serves the
+   Hold timer (tied to an Exercise) and the optional Rest timer (tied to the Session); only one of them exists at a time.
+   Rule: a Hold timer starts even while a Rest is running and cancels it; a Rest never starts while a Hold timer exists.
    Never stored or backed up; a reload drops it (docs/adr/0002). The countdown maths lives in GymLog.createCountdown;
    this file only keeps which Exercise it belongs to and drives refreshes (250 ms while visible, and on visibilitychange). */
 GymLog.ui.holdTimer = (function () {
   const A = GymLog.ui.timerAlerts;
   const cd = GymLog.createCountdown();
-  let hold = null, handle = null, silent = false;
+  let hold = null, rest = null, handle = null, silent = false;
   const listeners = [];
   const emit = (kind) => listeners.forEach((fn) => fn(kind)); // 'tick': numbers changed; 'phase': running -> done/stopped/dropped
   const stopRefresh = () => { clearInterval(handle); handle = null; };
@@ -13,12 +15,12 @@ GymLog.ui.holdTimer = (function () {
   cd.onDone(() => { stopRefresh(); A.releaseScreen(); if (!silent) A.finish(); emit('phase'); });
 
   function refresh(quietly) { // quietly: the end passed while the page was hidden; show Done but do not alert late
-    if (!hold || hold.phase === 'stopped') return;
+    if (!(hold || rest) || (hold && hold.phase === 'stopped')) return;
     silent = !!quietly; cd.tick(); silent = false;
     if (cd.state() === 'running') emit('tick');
   }
   document.addEventListener('visibilitychange', () => {
-    if (!hold || document.visibilityState !== 'visible') return;
+    if (!(hold || rest) || document.visibilityState !== 'visible') return;
     refresh(true);
     if (cd.state() === 'running') A.refreshScreenHold();
   });
@@ -30,8 +32,24 @@ GymLog.ui.holdTimer = (function () {
     clock: () => clock(cd.remaining()),
     // Seconds to log for the Set: the full duration when finished, the elapsed seconds when stopped early.
     logSeconds() { const p = this.phase(); return p === 'done' ? hold.seconds : p === 'stopped' ? hold.elapsed : 0; },
+    // Rest timer: get() is { sessionId, seconds } or null; never logs anything.
+    rest: () => rest,
+    restPhase: () => !rest ? null : cd.isDone() ? 'done' : 'running',
+    startRest(sessionId, seconds) {
+      if (hold) return false;                              // the Hold timer has priority
+      A.prime();
+      cd.stop(); stopRefresh();                            // logging another Set restarts a running (or finished) rest
+      rest = { sessionId, seconds };
+      cd.start(seconds);
+      A.holdScreen();
+      handle = setInterval(() => refresh(false), 250);
+      emit('phase');
+      return true;
+    },
+    dismissRest() { if (rest) { cd.stop(); rest = null; stopRefresh(); A.releaseScreen(); emit('phase'); } },
     start(exerciseId, sessionId, seconds) {
       if (hold) return false;                              // only one timer at a time
+      if (rest) { cd.stop(); rest = null; stopRefresh(); } // a Hold timer cancels a running Rest
       A.prime();                                           // inside the tap, so iOS allows the beep later
       hold = { exerciseId, sessionId, seconds, elapsed: 0, phase: 'running' };
       cd.start(seconds);
@@ -48,8 +66,8 @@ GymLog.ui.holdTimer = (function () {
       emit('phase');
     },
     drop(noEmit) {
-      if (!hold) return;
-      cd.stop(); hold = null; stopRefresh(); A.releaseScreen();
+      if (!hold && !rest) return;
+      cd.stop(); hold = null; rest = null; stopRefresh(); A.releaseScreen();
       if (!noEmit) emit('phase');
     },
   };

@@ -32,6 +32,15 @@
       '<button class="btn btn-ghost btn-block mt-2" data-hold-discard>Discard</button></div>';
   };
 
+  // The Rest strip at the top of the Session screen (outside every Exercise). Rest never logs anything.
+  const restStrip = () => {
+    const p = HT.restPhase();
+    if (!p) return '';
+    return '<div class="card rest rest-' + p + '" data-rest="' + p + '"><span class="rest-label">Rest</span>' +
+      (p === 'running' ? '<span class="rest-time" data-rest-time>' + HT.clock() + '</span><button class="btn btn-secondary" data-rest-skip>Skip</button>' :
+        '<span class="rest-time">Rest over</span><button class="btn btn-secondary" data-rest-skip>Dismiss</button>') + '</div>';
+  };
+
   function openSession() {
     GymLog.ui.openScreen('Session', (el, { core }) => {  // title is replaced by the day name below
       const s = core.getActiveSession();
@@ -45,7 +54,9 @@
       focusId = cur; advance = false;
       const rec = core.getSessionSummary(s.id).recordSets;
       const lib = core.getExerciseLibrary();
-      el.innerHTML = s.exercises.map((x, i) => x.skipped ?
+      const rs = HT.rest();
+      if (rs && rs.sessionId !== s.id) HT.drop(true);
+      el.innerHTML = restStrip() + s.exercises.map((x, i) => x.skipped ?
         '<div class="card skipped" data-ex="' + i + '"><div class="ex-head"><span class="t-exercise">' + GymLog.ui.guideLink(x.name) + '</span><span class="badge">Skipped</span>' +
         '<button class="btn btn-ghost btn-sm" data-unskip>Undo skip</button></div></div>' :
         '<div class="card' + (x.exerciseId === cur ? '' : ' collapsed') + '" data-ex="' + i + '">' +
@@ -66,6 +77,10 @@
         '<div id="change-panel"></div><datalist id="lib">' + lib.map((l) => '<option value="' + e(l.name) + '">').join('') + '</datalist>' +
         '<button class="btn btn-primary btn-lg btn-block mt-4" id="finish">Finish Session</button><button class="btn btn-danger btn-block mt-3" id="discard">Discard Session</button>' + GymLog.ui.feedbackButton();
       GymLog.ui.bindFeedbackButton(el, 'Session');
+      const rk = el.querySelector('[data-rest-skip]');
+      if (rk) rk.addEventListener('click', () => HT.dismissRest());
+      // After a Set is logged (any Exercise type): start the Rest timer if the setting is on. Starting restarts a running one.
+      const afterLog = () => { const r = core.getRestTimer(); if (r.enabled) HT.startRest(s.id, r.seconds); };
       const run = (fn) => { try { fn(); openSession(); } catch (err) { showError(err.message); } };
       const panel = el.querySelector('#change-panel');
       const showError = (m) => { panel.insertAdjacentHTML('afterbegin', GymLog.ui.errorBox(m)); };
@@ -112,7 +127,7 @@
           if (lg) lg.addEventListener('click', () => {
             const n = HT.logSeconds();
             HT.drop(true);
-            core.logSet(x.exerciseId, { seconds: n }); focusId = x.exerciseId; advance = true; openSession();
+            core.logSet(x.exerciseId, { seconds: n }); afterLog(); focusId = x.exerciseId; advance = true; openSession();
           });
           return;
         }
@@ -129,7 +144,7 @@
             val[k] = Math.min(f.max === undefined ? Infinity : f.max, Math.max(f.min, val[k] + Number(b.dataset[f.attr]))); input(k).value = val[k];
           }));
         });
-        card.querySelector('[data-log]').addEventListener('click', () => { commit(); core.logSet(x.exerciseId, Object.assign({}, val)); focusId = x.exerciseId; advance = true; openSession(); });
+        card.querySelector('[data-log]').addEventListener('click', () => { commit(); core.logSet(x.exerciseId, Object.assign({}, val)); afterLog(); focusId = x.exerciseId; advance = true; openSession(); });
         const hs = card.querySelector('[data-hold-start]');
         if (hs) hs.addEventListener('click', () => { commit(); HT.start(x.exerciseId, s.id, val.seconds); });
       });
@@ -143,7 +158,7 @@
   }
   GymLog.ui.openSession = openSession;
 
-  // Banner above the tab bar. While a Hold timer is active it also shows the remaining time (or "Timer done").
+  // Banner above the tab bar. While a Hold timer or Rest is active it also shows the remaining time (or "Timer done" / "Rest over").
   function renderBanner() {
     const core = GymLog.ui.core();
     const b = document.getElementById('banner');
@@ -154,7 +169,8 @@
     const n = s.exercises.reduce((a, x) => a + x.sets.length, 0);
     const hd = HT.get(), p = HT.phase();
     const hx = hd && s.exercises.find((x) => x.exerciseId === hd.exerciseId);
-    const sub = hx && p === 'running' ? e(hx.name) + ' <span data-banner-time>' + HT.clock() + '</span>' : hx && p === 'done' ? 'Timer done' : n + (n === 1 ? ' Set' : ' Sets') + ' logged';
+    const rp = HT.restPhase();
+    const sub = rp === 'running' ? 'Rest <span data-banner-time>' + HT.clock() + '</span>' : rp === 'done' ? 'Rest over' : hx && p === 'running' ? e(hx.name) + ' <span data-banner-time>' + HT.clock() + '</span>' : hx && p === 'done' ? 'Timer done' : n + (n === 1 ? ' Set' : ' Sets') + ' logged';
     b.hidden = false;
     b.innerHTML = '<span class="dot"></span><span class="banner-main"><b>' + e(s.dayName) + ' in progress</b><span>' + sub + '</span></span><span class="banner-go">Return</span>';
     b.onclick = () => { if (hd) focusId = hd.exerciseId; openSession(); };
@@ -165,7 +181,7 @@
   HT.onChange((kind) => {
     const onSession = document.getElementById('screen').dataset.screen === 'session';
     if (kind === 'tick') {
-      const t = document.querySelector('[data-hold-time]'), bt = document.querySelector('[data-banner-time]');
+      const t = document.querySelector('[data-hold-time], [data-rest-time]'), bt = document.querySelector('[data-banner-time]');
       if (t) t.textContent = HT.clock();
       if (bt) bt.textContent = HT.clock();
     } else if (onSession) openSession();

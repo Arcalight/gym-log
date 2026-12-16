@@ -266,6 +266,11 @@ textarea.input, .field textarea { min-height: 88px; resize: vertical; }
 .hold-time { font-size: 72px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-bottom: var(--s3); }
 .hold-done .hold-time { color: var(--good); }
 .hold-stopped .hold-time { color: var(--muted); }
+.rest { display: flex; align-items: center; gap: var(--s3); }
+.rest-label { font-size: 15px; font-weight: 700; color: var(--muted); }
+.rest-time { flex: 1; font-size: 48px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.rest-done .rest-time { font-size: 28px; color: var(--good); }
+.rest-seg { margin-top: var(--s2); }
 .timer-flash { position: fixed; inset: 0; z-index: 60; pointer-events: none; background: var(--flash); animation: timer-flash 1.2s ease-out forwards; }
 @keyframes timer-flash { 0%, 30% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .timer-flash { animation: none; } }

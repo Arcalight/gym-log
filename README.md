@@ -9,12 +9,13 @@ Offline-first iPhone Home Screen app (PWA) for building a workout plan, followin
 - Live Session logging (weight in lb x reps), resumes after interruption, Session Summary with Personal Records
 - Exercise Guide: tap any Exercise name for a Claude-written description (arrives with the plan, cached offline) plus buttons that open a video search and an image search. Bundled photo library is a possible v2 (see research)
 - Per-Exercise history with chart; manual JSON export/import (no nudges)
-- Out of v1: rest timer, per-Set notes, kg display, backup nudges, trainer chat, key proxy
+- Optional Rest timer (off by default, in Settings): a countdown after each logged Set, alerting only while the app is open (ADR 0002)
+- Out of v1: per-Set notes, kg display, backup nudges, trainer chat, key proxy
 
 ## Later (v2/v3 ideas)
 - Apple Watch / Apple Health tracking. Open question: HealthKit is, as far as I know, reachable only from a native iOS app, not from a Safari PWA, so this may mean a native app (Mac, Xcode, paid developer account) or a workaround such as Shortcuts. Needs research before committing.
 - Bundled exercise photos (see `docs/research/exercise-images.md`)
-- Rest timer, per-Set notes, trainer-style chat, key proxy
+- Per-Set notes, trainer-style chat, key proxy
 
 ## Constraints
 - Each person's data stays on their phone; no personal data or keys in this repo

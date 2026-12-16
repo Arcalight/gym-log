@@ -53,10 +53,15 @@ GymLog.ui.openProfile = function () {
 
   function renderSettings() {
     const masked = core.getMaskedApiKey();
+    const rest = core.getRestTimer();
     body.innerHTML = '<div class="card"><h3 class="card-title">Claude</h3>' +
       '<label class="field">Anthropic API key<input id="pkey" type="password" autocomplete="off" placeholder="' + (masked ? esc(masked) : 'Paste your key') + '"></label>' +
       '<p class="sub mt-2">Stored only on this phone. ' + (masked ? 'A key is saved; enter a new one to replace it.' : 'No key saved yet.') + '</p>' +
       '<label class="field">Model<select id="pmodel">' + core.modelOptions().map((m) => '<option value="' + m.id + '"' + (m.id === core.getModel() ? ' selected' : '') + '>' + m.label + '</option>').join('') + '</select></label></div>' +
+      '<div class="card"><h3 class="card-title">Rest timer</h3>' +
+      '<label class="check"><input type="checkbox" id="prest"' + (rest.enabled ? ' checked' : '') + '>Start a rest countdown after each Set</label>' +
+      '<div class="seg rest-seg" role="group" aria-label="Rest length">' + core.restTimerLengths().map((n) => '<button data-rest="' + n + '" aria-pressed="' + (n === rest.seconds) + '"' + (n === rest.seconds ? ' class="on"' : '') + '>' + n + 's</button>').join('') + '</div>' +
+      '<p class="sub mt-2">Off by default. Rest alerts (flash, beep, vibration) only work while Gym Log is open on your screen; the screen is kept awake during a rest.</p></div>' +
       '<div class="card"><h3 class="card-title">Feedback</h3><button class="list-row tap" id="fbopen">Write a feedback note<span class="val">' + core.listFeedbackNotes().length + ' saved</span></button>' +
       '<p class="sub mt-2">Notes stay on this phone. Copy them out when you want to share them.</p></div>' +
       '<div class="card"><h3 class="card-title">Units</h3><p class="sub">Weights are in pounds (lb) only.</p></div>' +
@@ -65,6 +70,9 @@ GymLog.ui.openProfile = function () {
       '<p class="sub mt-2">Saves a file you can keep in iCloud Drive. Your API key is never included.</p><p class="sub mt-2" id="bmsg" role="status"></p></div>';
     body.querySelector('#pkey').addEventListener('change', (e) => { if (e.target.value.trim()) { core.setApiKey(e.target.value); renderSettings(); } });
     body.querySelector('#pmodel').addEventListener('change', (e) => core.setModel(e.target.value));
+    const saveRest = (patch) => { core.saveRestTimer(Object.assign(core.getRestTimer(), patch)); renderSettings(); };
+    body.querySelector('#prest').addEventListener('change', (e) => saveRest({ enabled: e.target.checked }));
+    body.querySelectorAll('[data-rest]').forEach((b) => b.addEventListener('click', () => saveRest({ seconds: Number(b.dataset.rest) })));
     body.querySelector('#fbopen').addEventListener('click', () => { GymLog.ui.openFeedback('Profile'); });
     wireBackup();
   }

@@ -61,7 +61,7 @@ A countdown a person starts for a Timed Set, showing the remaining seconds. Neve
 _Avoid_: Stopwatch
 
 **Rest timer**:
-An optional countdown that starts after a Set is logged. Off by default; a setting turns it on. Alerts the same way as the Hold timer.
+An optional countdown that starts after a Set is logged (of any type). Off by default; a setting turns it on. Never logs anything; Skip dismisses it. Alerts the same way as the Hold timer.
 _Avoid_: Break timer
 
 **Profile**:
