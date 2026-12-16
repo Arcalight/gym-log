@@ -34,6 +34,8 @@ These are my personal notes, taken while using the gym log app at the gym. I use
 
 ### Feedback
 
+- [ ] **Share button for feedback notes.** Add a one-tap Share button next to Copy all in the Feedback sheet that opens the iPhone share sheet (Notes, Messages, Mail, etc.), so notes can leave the phone without copy and paste. Fall back to Copy all where sharing isn't available. Notes still never leave the phone unless I tap it.
+
 
 ## Inbox (new notes, not yet sorted)
 
