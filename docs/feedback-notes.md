@@ -34,13 +34,14 @@ These are my personal notes, taken while using the gym log app at the gym. I use
 
 ### Feedback
 
-- [ ] **In-app feedback option.** Let me submit suggestions for improvements from inside the app while I'm at the gym. Goal: faster, more relevant feedback captured in the moment.
 
 ## Inbox (new notes, not yet sorted)
 
 - [ ]
 
 ## Done
+
+- [x] **In-app feedback option.** Let me submit suggestions for improvements from inside the app while I'm at the gym. Goal: faster, more relevant feedback captured in the moment. _(implemented, awaiting owner confirmation)_
 
 - [x] **Profile name and welcome message.** Add a name to the profile and possibly a welcome message to make the app feel more personal. _(implemented, awaiting owner confirmation)_
 

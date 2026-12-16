@@ -49,7 +49,8 @@ GymLog.ui.registerTab({
         days.map((d) => '<div class="list-row"><span class="grow t-label">' + e(d.name) + '</span><button class="btn btn-secondary btn-sm" data-start="' + e(d.id) + '">Start</button></div>').join('') +
         '</div><div class="sub mt-3">Starting a different day never changes your plan.</div></div></div>';
     }
-    el.innerHTML = html;
+    el.innerHTML = html + GymLog.ui.feedbackButton();
+    GymLog.ui.bindFeedbackButton(el, 'Today');
     GymLog.ui.bindAdjustUndo(el, core, () => GymLog.ui.show('today'));
     const rc = el.querySelector('[data-recap]');
     if (rc) rc.addEventListener('click', () => GymLog.ui.openSummary(rc.dataset.recap, 'today'));

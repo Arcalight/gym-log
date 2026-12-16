@@ -57,12 +57,15 @@ GymLog.ui.openProfile = function () {
       '<label class="field">Anthropic API key<input id="pkey" type="password" autocomplete="off" placeholder="' + (masked ? esc(masked) : 'Paste your key') + '"></label>' +
       '<p class="sub mt-2">Stored only on this phone. ' + (masked ? 'A key is saved; enter a new one to replace it.' : 'No key saved yet.') + '</p>' +
       '<label class="field">Model<select id="pmodel">' + core.modelOptions().map((m) => '<option value="' + m.id + '"' + (m.id === core.getModel() ? ' selected' : '') + '>' + m.label + '</option>').join('') + '</select></label></div>' +
+      '<div class="card"><h3 class="card-title">Feedback</h3><button class="list-row tap" id="fbopen">Write a feedback note<span class="val">' + core.listFeedbackNotes().length + ' saved</span></button>' +
+      '<p class="sub mt-2">Notes stay on this phone. Copy them out when you want to share them.</p></div>' +
       '<div class="card"><h3 class="card-title">Units</h3><p class="sub">Weights are in pounds (lb) only.</p></div>' +
       '<div class="card"><h3 class="card-title">Backup</h3><div class="actions"><button class="btn btn-secondary" id="bexp">Export data</button><button class="btn btn-secondary" id="bimp">Import data</button></div>' +
       '<input id="bfile" type="file" accept="application/json,.json" hidden>' +
       '<p class="sub mt-2">Saves a file you can keep in iCloud Drive. Your API key is never included.</p><p class="sub mt-2" id="bmsg" role="status"></p></div>';
     body.querySelector('#pkey').addEventListener('change', (e) => { if (e.target.value.trim()) { core.setApiKey(e.target.value); renderSettings(); } });
     body.querySelector('#pmodel').addEventListener('change', (e) => core.setModel(e.target.value));
+    body.querySelector('#fbopen').addEventListener('click', () => { GymLog.ui.openFeedback('Profile'); });
     wireBackup();
   }
 

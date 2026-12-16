@@ -38,7 +38,8 @@
         '<button class="btn btn-log btn-block mt-4" data-log>Log Set</button></div></div>').join('') +
         '<div class="actions"><button class="btn btn-secondary" id="add-ex">+ Add exercise</button><button class="btn btn-secondary" id="switch-day">Switch day</button><button class="btn btn-secondary" id="adjust">Adjust with Claude</button></div>' +
         '<div id="change-panel"></div><datalist id="lib">' + lib.map((l) => '<option value="' + e(l.name) + '">').join('') + '</datalist>' +
-        '<button class="btn btn-primary btn-lg btn-block mt-4" id="finish">Finish Session</button><button class="btn btn-danger btn-block mt-3" id="discard">Discard Session</button>';
+        '<button class="btn btn-primary btn-lg btn-block mt-4" id="finish">Finish Session</button><button class="btn btn-danger btn-block mt-3" id="discard">Discard Session</button>' + GymLog.ui.feedbackButton();
+      GymLog.ui.bindFeedbackButton(el, 'Session');
       const run = (fn) => { try { fn(); openSession(); } catch (err) { showError(err.message); } };
       const panel = el.querySelector('#change-panel');
       const showError = (m) => { panel.insertAdjacentHTML('afterbegin', GymLog.ui.errorBox(m)); };
