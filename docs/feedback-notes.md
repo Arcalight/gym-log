@@ -17,7 +17,6 @@ These are my personal notes, taken while using the gym log app at the gym. I use
 
 ### Workout Session UX
 
-- [ ] **Collapsible exercises during a session.** Exercises in a workout should be collapsible while I'm mid-session. Goal: make it clear at a glance which exercise I'm currently on and reduce clutter.
 
 ### Today Screen
 
@@ -43,6 +42,8 @@ These are my personal notes, taken while using the gym log app at the gym. I use
 - [ ]
 
 ## Done
+
+- [x] **Collapsible exercises during a session.** Exercises in a workout should be collapsible while I'm mid-session. Goal: make it clear at a glance which exercise I'm currently on and reduce clutter. _(implemented, awaiting owner confirmation)_
 
 - [x] **Today screen is misleading after finishing a workout.** After I complete a workout, the screen shows the next workout in a big card, but that isn't relevant today. Rethink what the Today screen shows once the day's workout is done (for example, a completed/summary state instead of promoting the next workout). _(implemented, awaiting owner confirmation)_
 
