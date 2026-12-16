@@ -1,0 +1,48 @@
+# Gym Log App: Feedback & Improvement Notes
+
+## About this file
+
+These are my personal notes, taken while using the gym log app at the gym. I use them to decide what to improve in future versions. Entries are rough and written in the moment, so treat each one as a request or observation, not a finished spec.
+
+## Instructions for Claude Code
+
+- Read this file before planning or starting any new work on the app.
+- Treat the items below as the backlog of improvements. The order of items and sections does NOT indicate priority; a later idea may be more valuable than an earlier one. When I ask what to work on next, suggest an order based on value to me and effort required, and let me confirm before starting. If I mark an item with a priority (for example `[high]`), that overrides your suggestion.
+- Before implementing an item, ask clarifying questions if the intent is ambiguous. Propose a short plan first for anything that changes data models or navigation.
+- Check off an item (`[x]`) once it is implemented and I have confirmed it. Do not delete items; move finished ones to the "Done" section.
+- Add new notes to "Inbox" at the bottom. I will paste them in as I go. Sort them into the right section when I ask.
+- Keep changes small and focused, one item at a time, unless I ask for a batch.
+
+## Improvement Backlog
+
+### Workout Session UX
+
+- [ ] **Collapsible exercises during a session.** Exercises in a workout should be collapsible while I'm mid-session. Goal: make it clear at a glance which exercise I'm currently on and reduce clutter.
+
+### Today Screen
+
+- [ ] **Today screen is misleading after finishing a workout.** After I complete a workout, the screen shows the next workout in a big card, but that isn't relevant today. Rethink what the Today screen shows once the day's workout is done (for example, a completed/summary state instead of promoting the next workout).
+
+### Workout Locations & Equipment
+
+- [ ] **Select workout location.** Different locations have different equipment available. The app should remember what equipment is available at each location so I don't have to make manual changes every time I switch gyms.
+
+### Workout Plans
+
+- [ ] **Multiple workout plans, plus import and export.** Support having more than one workout plan, and switching between them. Add an export option and an import option so plans can be shared between different app users. Example: I might want to try a yoga plan for a while without losing the plan I'm currently using.
+
+### Personalization
+
+- [ ] **Profile name and welcome message.** Add a name to the profile and possibly a welcome message to make the app feel more personal.
+
+### Feedback
+
+- [ ] **In-app feedback option.** Let me submit suggestions for improvements from inside the app while I'm at the gym. Goal: faster, more relevant feedback captured in the moment.
+
+## Inbox (new notes, not yet sorted)
+
+- [ ]
+
+## Done
+
+_Nothing yet._
