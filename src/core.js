@@ -46,6 +46,7 @@ window.GymLog = window.GymLog || {};
       savePlan: (next) => { plan = copy(next); storage.write(PLAN_KEY, plan); },
     };
     const api = { getWorkoutPlan: () => copy(plan) };
+    ctx.api = api; // lets a module call operations of other modules at run time (not while it is being built)
     for (const m of modules) {
       const ops = m.factory(ctx);
       for (const k of Object.keys(ops)) {

@@ -21,7 +21,6 @@ These are my personal notes, taken while using the gym log app at the gym. I use
 
 ### Today Screen
 
-- [ ] **Today screen is misleading after finishing a workout.** After I complete a workout, the screen shows the next workout in a big card, but that isn't relevant today. Rethink what the Today screen shows once the day's workout is done (for example, a completed/summary state instead of promoting the next workout).
 
 ### Workout Locations & Equipment
 
@@ -45,4 +44,5 @@ These are my personal notes, taken while using the gym log app at the gym. I use
 
 ## Done
 
-_Nothing yet._
+- [x] **Today screen is misleading after finishing a workout.** After I complete a workout, the screen shows the next workout in a big card, but that isn't relevant today. Rethink what the Today screen shows once the day's workout is done (for example, a completed/summary state instead of promoting the next workout). _(implemented, awaiting owner confirmation)_
+
