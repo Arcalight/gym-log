@@ -1,11 +1,11 @@
 # Gym Log
 
-Offline-first iPhone PWA for planning workouts, logging Sets live, and getting Claude's help. Read `README.md` (scope, constraints) and `GLOSSARY.md` (vocabulary) first. Key decision: `docs/adr/0001-offline-pwa-with-own-api-key-ai.md`.
+Offline-first iPhone PWA for planning workouts, logging Sets live, and getting Claude's help. Read `README.md` (scope, constraints) and `GLOSSARY.md` (vocabulary) first. Key decisions: `docs/adr/` (0001 offline PWA with own API key; 0002 timers alert only while the app is open). New features follow `docs/feature-workflow.md`; the owner's backlog is `docs/feedback-notes.md`.
 
 ## Constraints
 - Plain HTML/JS/CSS, no build step (`node` is not installed on the dev machine). Tests run in a browser; use headless Chrome at C:\Program Files\Google\Chrome\Application\chrome.exe (headless Edge returned empty output).
 - `gh` is not on PATH; use "/c/Program Files/GitHub CLI/gh.exe".
-- No personal data, profiles, or API keys in the repo. The repo is private until Pages deploy; do not push or make it public unasked.
+- No personal data, profiles, or API keys in the repo. The repo is public and deployed from `main` via GitHub Pages (https://arcalight.github.io/gym-log/); never push unasked, and commits must use the GitHub noreply address.
 - Skills live in the Home Repo (`C:\Users\Andrew Work\Documents\Claude\HomeRepo`); run the agent from there with this repo as the target.
 
 ## Agent skills
