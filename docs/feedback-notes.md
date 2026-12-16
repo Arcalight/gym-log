@@ -39,6 +39,8 @@ These are my personal notes, taken while using the gym log app at the gym. I use
 
 ## Inbox (new notes, not yet sorted)
 
+- [ ] **Nutrition tracking (large; not for now).** Build nutrition tracking into the app so calories eaten can be compared side by side with calories burned through exercise. _(2026-12-15. Owner expects this to be a pretty large feature update. Questions for when it is picked up, not decisions: where food data comes from and whether it must work offline; how "calories burned" would be estimated, since the app only logs weights, reps and seconds today; whether this stays within the no-server, data-on-the-phone design in ADR 0001; and what "side by side" should show. Needs the full process in `docs/feature-workflow.md`, probably starting with `/grill-with-docs` and possibly `/wayfinder` given its size.)_
+- [ ] **Apple Watch support (may need a native app).** Support the Apple Watch, for example for tracking and Apple Health information. _(2026-12-15. Owner is unsure whether this is possible as a web app. An earlier note in README.md ("Later") says HealthKit and watch apps are believed to need a native iOS app, which is unverified; see ADR 0001, which rejected a native app because it needs a Mac and a paid developer account. Next step when picked up: `/research` on what a web app can and cannot do with Apple Watch and Health, before any design.)_
 
 ## Done
 
