@@ -1,4 +1,4 @@
-/* History tab: finished Sessions, and a per-Exercise chart of the heaviest Set over time (plain SVG). */
+/* History tab: finished Sessions, and a per-Exercise chart of the Best Set over time (plain SVG). */
 (function () {
   const e = GymLog.ui.esc;
 
@@ -12,7 +12,7 @@
     const y = (w) => T + (hi - w) * (H - T - B) / (hi - lo);
     const line = points.map((p, i) => x(i) + ',' + y(p.weight)).join(' ');
     const d = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Heaviest Set over time">' +
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Best Set over time">' +
       '<text x="' + (L - 6) + '" y="' + (T + 4) + '" text-anchor="end" font-size="11">' + hi + '</text>' +
       '<text x="' + (L - 6) + '" y="' + (H - B + 4) + '" text-anchor="end" font-size="11">' + lo + '</text>' +
       '<line class="axis" x1="' + L + '" y1="' + (H - B) + '" x2="' + (W - R) + '" y2="' + (H - B) + '"/>' +
@@ -29,11 +29,11 @@
       const sessions = core.listFinishedSessions();
       const exercises = core.getHistoryExercises();
       if (!sessions.length) { el.innerHTML = '<div class="empty card"><h2>No Sessions yet</h2><p>Finished Sessions appear here.</p></div>'; return; }
-      el.innerHTML = '<div class="card"><div class="card-title">Heaviest Set over time</div><div class="row"><select class="input" id="exsel" aria-label="Exercise">' +
+      el.innerHTML = '<div class="card"><div class="card-title">Best Set over time</div><div class="row"><select class="input" id="exsel" aria-label="Exercise">' +
         exercises.map((x) => '<option value="' + e(x.exerciseId) + '">' + e(x.name) + '</option>').join('') +
         '</select></div><div id="chart" class="chart mt-3"></div></div><div class="section-label">Sessions</div>' +
         sessions.map((s) => '<button class="card tap" data-s="' + e(s.sessionId) + '"><div class="ex-head"><b class="grow">' + e(s.dayName) + '</b><span class="sub">' +
-          new Date(s.finishedAt).toLocaleDateString() + '</span></div><div class="sub">' + s.totalSets + ' Sets, ' + Math.round(s.volume) + ' lb Volume' +
+          new Date(s.finishedAt).toLocaleDateString() + '</span></div><div class="sub">' + s.totalSets + (s.totalSets === 1 ? ' Set, ' : ' Sets, ') + GymLog.ui.fmtDuration(s.durationMs) +
           (s.personalRecords.length ? ' · ' + s.personalRecords.length + ' PR' : '') + '</div></button>').join('');
       const sel = el.querySelector('#exsel'), ch = el.querySelector('#chart');
       const draw = () => { ch.innerHTML = chart(core.getExerciseHistory(sel.value)); };

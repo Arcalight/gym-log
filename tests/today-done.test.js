@@ -16,11 +16,11 @@ test('today recap: nothing finished today -> null', () => {
   assertEqual(mk().getTodayRecap({ now: at(2026, 3, 10) }), null);
 });
 
-test('today recap: a Session finished today gives day, Sets, Volume, next day with weekday', () => {
+test('today recap: a Session finished today gives day, Sets, duration, next day with weekday', () => {
   const st = GymLog.createMemoryStorage();
   seedDone(st, 's1', 'day-push', 'Push', at(2026, 3, 10, 8), [{ weight: 100, reps: 10 }, { weight: 100, reps: 5 }]);
   const r = mk(st).getTodayRecap({ now: at(2026, 3, 10, 20) });
-  assertEqual([r.sessionId, r.dayName, r.totalSets, r.volume], ['s1', 'Push', 2, 1500]);
+  assertEqual([r.sessionId, r.dayName, r.totalSets, r.durationMs], ['s1', 'Push', 2, 3600000]);
   assertEqual(r.personalRecords, []);
   assertEqual(r.next.name, 'Pull');
   assertEqual(r.next.weekday, 'Thursday'); // 2 days after Tuesday 10 March 2026

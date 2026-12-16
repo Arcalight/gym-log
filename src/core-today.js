@@ -21,7 +21,7 @@
         next = { dayId: up.dayId, name: up.name, date: up.date, weekday: WEEKDAYS[new Date(+p[0], +p[1] - 1, +p[2]).getDay()] };
       }
       return {
-        sessionId: last.id, dayName: last.dayName, totalSets: sum.totalSets, volume: sum.volume,
+        sessionId: last.id, dayName: last.dayName, totalSets: sum.totalSets, durationMs: sum.durationMs,
         personalRecords: sum.personalRecords.map((r) => ({ name: r.name, weight: r.weight, reps: r.reps })), next,
       };
     },

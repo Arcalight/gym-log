@@ -73,8 +73,8 @@ GymLog.assistantPrompts = (function () {
     const lines = profileLines(profile);
     out.push(lines.length ? lines.join('\n') : '(Profile not filled in. Use sensible, conservative defaults for a general-fitness beginner.)');
     if (recent && recent.length) {
-      out.push('', 'Recent results (heaviest set of each Exercise, in pounds):');
-      recent.forEach((s) => out.push(s.date + ' ' + s.dayName + ': ' + s.exercises.map((e) => e.name + ' ' + e.weight + ' lb x ' + e.reps).join('; ')));
+      out.push('', 'Recent results (Best Set of each Exercise: heaviest weight, in pounds):');
+      recent.forEach((s) => out.push(s.date + ' ' + s.dayName + ': ' + s.exercises.map((e) => e.name + ': best ' + e.weight + ' lb x ' + e.reps).join('; ')));
     }
     if (note) out.push('', 'Note from the person: ' + note);
     if (previous) {

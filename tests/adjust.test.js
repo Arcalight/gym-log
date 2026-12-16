@@ -328,6 +328,6 @@
     storage.write('sessions', [finished(Date.UTC(2026, 10, 2, 12), 'Push', [['Bench Press', [[95, 8], [100, 6]]]])]);
     const p = core.getAdjustRequestPreview(o);
     assertEqual(p.includesRecentResults, true);
-    assertTrue(p.text.indexOf('Bench Press 100 lb x 6') >= 0, p.text);
+    assertTrue(p.text.indexOf('Bench Press: best 100 lb x 6') >= 0, p.text);
   });
 })();

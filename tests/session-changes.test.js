@@ -177,7 +177,7 @@
     assertEqual(byId(s, 'ex-bench-press').sets.length, 1);
   });
 
-  test('after switching day, Summary compares with the last finished Session of the new day', () => {
+  test('after switching day, Summary compares with Last time for the new day\'s Exercise', () => {
     const core = mk();
     core.startSession('day-legs');
     core.logSet('ex-back-squat', 100, 10);
@@ -188,8 +188,8 @@
     core.logSet('ex-back-squat', 100, 11);
     const sum = core.finishSession();
     assertEqual(sum.dayName, 'Legs');
-    assertEqual(sum.comparison.previousVolume, 1000);
-    assertEqual(sum.comparison.difference, 1100);
+    assertEqual(sum.exercises.find((x) => x.exerciseId === 'ex-back-squat').change, { kind: 'up', unit: 'reps', amount: 1 });
+    assertEqual(sum.exercises.find((x) => x.exerciseId === 'ex-back-squat').bestSet, { weight: 100, reps: 11 });
     assertEqual(sum.exercisesDone, 2);
   });
 

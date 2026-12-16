@@ -139,7 +139,7 @@
       exercises: [{ exerciseId: 'e', name: 'Bench Press', target: {}, sets: [{ weight: 100, reps: 6 }] }] }]);
     const c = core.copyMyContext({});
     assertEqual(c.includesRecentResults, true);
-    assertTrue(c.text.indexOf('Bench Press 100 lb x 6') >= 0);
+    assertTrue(c.text.indexOf('Bench Press: best 100 lb x 6') >= 0);
   });
 
   test('the copied context includes the current plan so the AI can build on it', () => {

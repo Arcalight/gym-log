@@ -12,9 +12,8 @@ GymLog.ui.registerTab({
     const recap = core.getTodayRecap({ now: Date.now() });
     if (recap) {
       // A Session was finished today: show how it went, not a big card for the next day.
-      const money = (n) => Math.round(n).toLocaleString();
       html += '<button class="card tap" data-recap="' + e(recap.sessionId) + '"><div class="card-title">Done today</div><h2 class="upnext-name">' + e(recap.dayName) + '</h2>' +
-        '<div class="chips"><span class="chip">' + recap.totalSets + (recap.totalSets === 1 ? ' Set' : ' Sets') + ' logged</span><span class="chip">Volume ' + money(recap.volume) + ' lb</span>' +
+        '<div class="chips"><span class="chip">' + recap.totalSets + (recap.totalSets === 1 ? ' Set' : ' Sets') + ' logged</span><span class="chip">' + GymLog.ui.fmtDuration(recap.durationMs) + '</span>' +
         recap.personalRecords.map((r) => '<span class="chip pr">&#127942; ' + e(r.name) + ' ' + r.weight + ' lb</span>').join('') + '</div>' +
         '<div class="sub">Tap for the full Summary</div>' +
         (recap.next ? '<div class="sub mt-3">Next: ' + e(recap.next.name) + ', ' + e(recap.next.weekday) + '</div>' : '') + '</button>';

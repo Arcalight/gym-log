@@ -174,7 +174,8 @@
     const p = core.getPlanRequestPreview({});
     assertEqual(p.includesRecentResults, true);
     assertTrue(p.text.indexOf('Recent results') >= 0 && p.text.indexOf('2026-11-02') >= 0, p.text);
-    assertTrue(p.text.indexOf('Bench Press') >= 0 && p.text.indexOf('100 lb x 6') >= 0, 'top set of each Exercise');
+    assertTrue(p.text.indexOf('Bench Press: best 100 lb x 6') >= 0 && p.text.indexOf('Best Set of each Exercise') >= 0, 'Best Set of each Exercise');
+    assertTrue(!/volume/i.test(p.text), 'no Volume sent');
     assertTrue(p.text.indexOf('Skipped Move') < 0, 'Exercises with no Sets are left out');
     assertTrue(p.text.indexOf('Active Day') < 0);
   });

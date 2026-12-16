@@ -30,7 +30,7 @@ GymLog.ui.openAdjust = function (opts) {
       '<label class="field">Or tell Claude what you need<textarea id="adnote" rows="2" placeholder="e.g. only 30 minutes, no barbell">' + esc(note) + '</textarea></label>' +
       '<div class="section-label">What will be sent to Claude</div>' +
       '<div class="card"><pre class="sent-text" id="adsent">' + esc(sent.text) + '</pre>' +
-      '<p class="sub mt-2">The Workout Day and your Profile' + (sent.includesRecentResults ? ', plus a summary of your recent results' : '; no Session results yet, so none are sent') +
+      '<p class="sub mt-2">The Workout Day and your Profile' + (sent.includesRecentResults ? ', plus the Best Set of each Exercise from your recent Sessions' : '; no Session results yet, so none are sent') +
       '. Sent to Anthropic with your API key, and nowhere else. Weights are suggestions.</p></div>' +
       '<div class="actions"><button class="btn btn-primary btn-lg" id="adsend">Ask Claude</button></div>';
     const refresh = () => { body.querySelector('#adsent').textContent = core.getAdjustRequestPreview({ dayId, quick: chosen, note }).text; };

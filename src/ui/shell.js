@@ -6,6 +6,8 @@ GymLog.ui = (function () {
   let ctx = null, current = null;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  const fmtDuration = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; };
+
   // The one inline error box (role=alert). Every screen and sheet uses this; the message is escaped here.
   const errorBox = (message, extraClass) => '<div class="inline-error' + (extraClass ? ' ' + extraClass : '') + '" role="alert">' + esc(message) + '</div>';
 
@@ -48,7 +50,7 @@ GymLog.ui = (function () {
 
   return {
     core: () => ctx.core,
-    esc, errorBox, openScreen, icons,
+    esc, errorBox, openScreen, icons, fmtDuration,
     onShow: (h) => hooks.push(h),
     registerTab: (tab) => tabs.push(tab),
     start(context) {

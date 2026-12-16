@@ -67,7 +67,7 @@
       return { inSession: false, dayId: day.id, dayName: day.name, base: day.exercises.map((e) => ({ name: e.name, sets: e.sets, reps: e.reps, weight: e.weight })) };
     }
 
-    // The last few finished Sessions: the heaviest Set of each Exercise that has Sets. (Same rule as core-assistant.js.)
+    // The last few finished Sessions: the Best Set of each Exercise that has Sets. (Same rule as core-assistant.js.)
     function recentResults() {
       const done = (ctx.storage.read(SESSIONS_KEY) || []).filter((s) => s.status === 'finished');
       return done.slice(-RECENT_SESSIONS).reverse().map((s) => ({

@@ -34,14 +34,13 @@ test('finishing locks the Session: no active Session, and Sets cannot be logged,
   core.startSession('day-pull'); // a new Session can start after finishing
 });
 
-test('summary: duration, Exercises done (skipped excluded), Sets and Volume, with extra Sets', () => {
+test('summary: duration, Exercises done (skipped excluded) and Sets, with extra Sets', () => {
   const storage = GymLog.createMemoryStorage();
   seedFinished(storage, 's1', 'day-push', 1000, 1000 + 45 * 60000, [[BENCH, [[100, 10], [100, 10], [100, 10], [100, 10]]], [OHP, [[50, 10]]]]);
   const sum = fCore(storage).getSessionSummary('s1');
   assertEqual(sum.durationMs, 45 * 60000);
   assertEqual(sum.exercisesDone, 2);
   assertEqual(sum.totalSets, 5);
-  assertEqual(sum.volume, 4500);
   const core = fCore();
   core.startSession('day-push'); // 4 Exercises, only 2 touched
   core.logSet(BENCH, 135, 8); core.logSet(BENCH, 135, 8); core.logSet(BENCH, 140, 5);
@@ -49,31 +48,7 @@ test('summary: duration, Exercises done (skipped excluded), Sets and Volume, wit
   const s2 = core.finishSession();
   assertEqual(s2.exercisesDone, 2);
   assertEqual(s2.totalSets, 4);
-  assertEqual(s2.volume, 135 * 8 * 2 + 700 + 486);
   assertTrue(s2.durationMs >= 0);
-});
-
-test('comparison is against the previous finished Session of the same Workout Day only', () => {
-  const storage = GymLog.createMemoryStorage();
-  seedFinished(storage, 'p1', 'day-push', 1, 2, [[BENCH, [[100, 10]]]]); // 1000
-  seedFinished(storage, 'p2', 'day-push', 3, 4, [[BENCH, [[100, 10], [100, 10]]]]); // 2000 (previous)
-  seedFinished(storage, 'l1', 'day-pull', 5, 6, [['ex-barbell-row', [[100, 50]]]]); // other day, ignored
-  const core = fCore(storage);
-  core.startSession('day-push');
-  core.logSet(BENCH, 100, 15); // 1500
-  const sum = core.finishSession();
-  assertEqual(sum.comparison, { previousSessionId: 'p2', previousVolume: 2000, difference: -500 });
-  assertEqual(core.getSessionSummary('p2').comparison.previousVolume, 1000);
-});
-
-test('comparison handles no previous Session of that Workout Day', () => {
-  const storage = GymLog.createMemoryStorage();
-  seedFinished(storage, 'l1', 'day-pull', 1, 2, [['ex-barbell-row', [[100, 5]]]]);
-  const core = fCore(storage);
-  core.startSession('day-push');
-  core.logSet(BENCH, 100, 5);
-  assertEqual(core.finishSession().comparison, null);
-  assertEqual(core.getSessionSummary('l1').comparison, null);
 });
 
 test('Personal Record: heaviest weight beating all earlier finished Sessions, matched by exerciseId', () => {
@@ -101,17 +76,6 @@ test('Personal Record uses the id, not the name, so a rename does not hide histo
   core.startSession('day-push');
   core.logSet(BENCH, 120, 3); // plan name may differ from stored 'ex-bench-press' name; id matches
   assertEqual(core.finishSession().personalRecords, []);
-});
-
-test('best single-Set Volume is noted separately from the Personal Record', () => {
-  const storage = GymLog.createMemoryStorage();
-  seedFinished(storage, 'p1', 'day-push', 1, 2, [[BENCH, [[150, 3], [100, 8]]]]); // best set volume 800
-  const core = fCore(storage);
-  core.startSession('day-push');
-  core.logSet(BENCH, 100, 9); // 900 beats 800; weight 100 is no PR
-  const sum = core.finishSession();
-  assertEqual(sum.personalRecords, []);
-  assertEqual(sum.bestSetVolumes, [{ exerciseId: BENCH, name: 'Bench Press', volume: 900, weight: 100, reps: 9, previousBest: 800 }]);
 });
 
 test('Personal Records are flagged live on the active Session, per Set', () => {

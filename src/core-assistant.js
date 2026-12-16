@@ -61,7 +61,7 @@
     ctx.onDataReplaced.push(() => { pending = null; });
     const clean = (s) => String(s == null ? '' : s).trim();
 
-    // The last few finished Sessions: the heaviest Set of each Exercise that has Sets.
+    // The last few finished Sessions: the Best Set of each Exercise that has Sets.
     function recentResults() {
       const finished = (ctx.storage.read(SESSIONS_KEY) || []).filter((s) => s.status === 'finished');
       return finished.slice(-RECENT_SESSIONS).reverse().map((s) => ({
