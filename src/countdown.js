@@ -3,17 +3,26 @@
 window.GymLog = window.GymLog || {};
 GymLog.createCountdown = function (opts) {
   const now = (opts && opts.now) || Date.now;
-  let startedAt = null, endAt = null, duration = 0, fired = false;
+  let startedAt = null, endAt = null, duration = 0, fired = false, lastMark = null;
   const hooks = [];
 
   const remaining = () => Math.max(0, Math.ceil((endAt - now()) / 1000));
   const state = () => startedAt === null ? 'idle' : now() >= endAt ? 'done' : 'running';
 
   return {
-    start(seconds) { if (state() === 'running') return; duration = seconds; startedAt = now(); endAt = startedAt + seconds * 1000; fired = false; },
+    start(seconds) { if (state() === 'running') return; duration = seconds; startedAt = now(); endAt = startedAt + seconds * 1000; fired = false; lastMark = null; },
     onDone: (fn) => hooks.push(fn),
     // Call this on every refresh: fires the done hooks once when the end has been reached.
     tick() { if (state() === 'done' && !fired) { fired = true; hooks.forEach((h) => h(duration)); } },
+    // The whole-second mark (5..1 remaining) now due, or null. Each mark is reported once per start(); only the current one
+    // after a jump (missed marks are never replayed); none for countdowns of 5 seconds or less, or once done.
+    dueMark() {
+      if (state() !== 'running' || duration <= 5) return null;
+      const r = remaining();
+      if (r > 5 || r < 1 || (lastMark !== null && r >= lastMark)) return null;
+      lastMark = r;
+      return r;
+    },
     remaining: () => startedAt === null ? 0 : remaining(),
     state,
     duration: () => duration,

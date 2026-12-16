@@ -1,6 +1,6 @@
 /* Service worker: caches the app shell so the app opens offline.
    Bump CACHE when shipping changes; add every new shell file to SHELL. */
-const CACHE = 'gymlog-shell-v15';
+const CACHE = 'gymlog-shell-v16';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'styles/app.css',
   'src/exercise-types.js', 'src/core.js', 'src/core-profile.js', 'src/core-timer-settings.js', 'src/core-plan.js', 'src/core-sessions.js', 'src/core-summary.js', 'src/core-backup.js', 'src/core-schedule.js', 'src/core-session-changes.js', 'src/core-assistant.js', 'src/core-assistant-paste.js', 'src/core-adjust.js', 'src/core-today.js', 'src/core-feedback.js', 'src/ui/feedback.js', 'src/core-greeting.js', 'src/core-session-focus.js', 'src/assistant-prompts-adjust.js', 'src/ui/adjust.js', 'src/assistant-prompts.js', 'src/assistant-claude.js', 'src/ui/plan-builder.js', 'src/guide-seeds.js', 'src/guide-prompts.js', 'src/core-guides.js', 'src/ui/exercise-guide.js', 'src/ui/summary.js', 'src/ui/session.js', 'src/countdown.js', 'src/ui/timer-alerts.js', 'src/ui/hold-timer.js', 'src/storage-local.js',

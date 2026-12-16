@@ -8,6 +8,7 @@ GymLog.ui.holdTimer = (function () {
   const A = GymLog.ui.timerAlerts;
   const cd = GymLog.createCountdown();
   let hold = null, rest = null, handle = null, silent = false;
+  let beepsOn = () => true;                            // set by main.js from the Countdown beeps setting (read live on each refresh)
   const listeners = [];
   const emit = (kind) => listeners.forEach((fn) => fn(kind)); // 'tick': numbers changed; 'phase': running -> done/stopped/dropped
   const stopRefresh = () => { clearInterval(handle); handle = null; };
@@ -18,6 +19,8 @@ GymLog.ui.holdTimer = (function () {
   function refresh(quietly) { // quietly: the end passed while the page was hidden; show Done but do not alert late
     if (!(hold || rest) || (hold && hold.phase === 'stopped')) return;
     silent = !!quietly; cd.tick(); silent = false;
+    const mark = cd.dueMark();                         // always consumed, so a late look never replays missed marks
+    if (mark !== null && !quietly && beepsOn()) A.tick();
     if (cd.state() === 'running') emit('tick');
   }
   document.addEventListener('visibilitychange', () => {
@@ -28,6 +31,7 @@ GymLog.ui.holdTimer = (function () {
 
   return {
     onChange: (fn) => listeners.push(fn),
+    setBeepsProvider(fn) { beepsOn = () => { try { return fn() !== false; } catch (e) { return true; } }; },
     get: () => hold,                                       // { exerciseId, sessionId, seconds, elapsed } or null
     phase: () => !hold ? null : hold.phase === 'stopped' ? 'stopped' : cd.isDone() ? 'done' : 'running',
     clock: () => clock(cd.remaining()),

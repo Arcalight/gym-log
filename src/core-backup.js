@@ -19,6 +19,7 @@
     workoutDayHistory: 'workoutDayHistory', // earlier versions of Workout Days changed with "Make permanent" (core-adjust.js)
     feedbackNotes: 'feedbackNotes', // the owner's in-app feedback notes (core-feedback.js)
     restTimer: 'restTimer', // Rest timer on/off and length (core-timer-settings.js)
+    countdownBeeps: 'countdownBeeps', // Countdown beeps on/off (core-timer-settings.js)
   };
 
   const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -47,6 +48,7 @@
   const guideList = (v) => Array.isArray(v) && v.length > 0 && v.every(guideText);
   const validators = {
     restTimer: (v) => GymLog.restTimerSetting.isValid(v),
+    countdownBeeps: (v) => typeof v === 'boolean',
     feedbackNotes: (v) => each(v, (n) => isObj(n) && isStr(n.id) && typeof n.createdAt === 'number' && isFinite(n.createdAt) &&
       typeof n.text === 'string' && n.text.length <= 2000 && typeof n.context === 'string' && n.context.length <= 40) && v.length <= 200,
     workoutDayHistory: (v) => each(v, (h) => isObj(h) && isStr(h.dayId) && typeof h.replacedAt === 'number' && isFinite(h.replacedAt) && T().isPlanDay(h.previous) && T().isPlanDay(h.applied)),
@@ -63,7 +65,7 @@
       v.filter((s) => s.status === 'active').length <= 1,
   };
   // Keys that may legitimately be absent (never saved yet) and so are exported as null.
-  const OPTIONAL = { profile: 1, claudeModel: 1, exerciseLibrary: 1, sessions: 1, exerciseGuides: 1, workoutDayHistory: 1, feedbackNotes: 1, restTimer: 1 };
+  const OPTIONAL = { profile: 1, claudeModel: 1, exerciseLibrary: 1, sessions: 1, exerciseGuides: 1, workoutDayHistory: 1, feedbackNotes: 1, restTimer: 1, countdownBeeps: 1 };
 
   const fail = (message) => ({ ok: false, message });
 
@@ -88,7 +90,7 @@
       if (!isObj(file.data)) return fail('The backup has no data section. Nothing was changed.');
       for (const name of Object.keys(BACKUP_KEYS)) {
         const v = file.data[name];
-        if (v === undefined && (name === 'exerciseGuides' || name === 'workoutDayHistory' || name === 'feedbackNotes' || name === 'restTimer')) continue; // backups made before these existed
+        if (v === undefined && (name === 'exerciseGuides' || name === 'workoutDayHistory' || name === 'feedbackNotes' || name === 'restTimer' || name === 'countdownBeeps')) continue; // backups made before these existed
         if (v === undefined) return fail('The backup is missing "' + name + '". Nothing was changed.');
         if (v === null && OPTIONAL[name]) continue;
         if (!validators[name](v)) return fail('The backup has a damaged "' + name + '" section. Nothing was changed.');
