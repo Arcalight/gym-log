@@ -22,10 +22,11 @@
   };
   const fail = (kind, message) => ({ status: 'error', kind, message: message || MESSAGES[kind] });
 
+  const T = () => GymLog.exerciseTypes; // shared helper (src/exercise-types.js)
   const whole = (v, max) => Number.isInteger(v) && v >= 1 && v <= max;
   const name = (v) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '');
 
-  // Returns { plan: { days: [{ name, exercises: [{ name, sets, reps, weight }] }] } } or { problem: 'plain-language reason' } when the reply is not usable.
+  // Returns { plan: { days: [{ name, exercises: [{ name, type?, sets, reps?, weight?, seconds? }] }] } } or { problem: 'plain-language reason' } when the reply is not usable.
   function validatePlan(raw) {
     const bad = (problem) => ({ problem });
     if (!raw || !Array.isArray(raw.days) || raw.days.length < 1) return bad('The plan has no Workout Days.');
@@ -45,10 +46,9 @@
         if (n.length > LIMITS.nameLength) return bad(label + ' has an exercise name longer than ' + LIMITS.nameLength + ' letters.');
         if (seen[n.toLowerCase()]) return bad(label + ' lists ' + n + ' twice.');
         seen[n.toLowerCase()] = true;
-        if (!whole(x.sets, LIMITS.sets)) return bad(label + ': ' + n + ' needs a whole number of sets from 1 to ' + LIMITS.sets + '.');
-        if (!whole(x.reps, LIMITS.reps)) return bad(label + ': ' + n + ' needs a whole number of reps from 1 to ' + LIMITS.reps + '.');
-        if (typeof x.weight !== 'number' || !isFinite(x.weight) || x.weight < 0 || x.weight > LIMITS.weightLb) return bad(label + ': ' + n + ' needs a weight in pounds, as a number from 0 to ' + LIMITS.weightLb + ' (0 for bodyweight).');
-        exercises.push({ name: n, sets: x.sets, reps: x.reps, weight: x.weight });
+        const v = T().replyExercise(x, LIMITS);
+        if (v.problem) return bad(label + ': ' + n + ' ' + v.problem);
+        exercises.push(Object.assign({ name: n }, v.exercise));
       }
       days.push({ name: dayName, exercises });
     }
@@ -66,10 +66,7 @@
       const finished = (ctx.storage.read(SESSIONS_KEY) || []).filter((s) => s.status === 'finished');
       return finished.slice(-RECENT_SESSIONS).reverse().map((s) => ({
         date: new Date(s.finishedAt).toISOString().slice(0, 10), dayName: s.dayName,
-        exercises: s.exercises.filter((e) => e.sets.length).map((e) => {
-          const top = e.sets.reduce((b, t) => (t.weight > b.weight || (t.weight === b.weight && t.reps > b.reps) ? t : b));
-          return { name: e.name, weight: top.weight, reps: top.reps };
-        }),
+        exercises: s.exercises.map(T().recentOf).filter(Boolean),
       })).filter((s) => s.exercises.length);
     }
     function request(opts) {
@@ -104,14 +101,16 @@
         if (!pending) throw new Error('There is no proposed plan to accept');
         const old = ctx.getPlan();
         const lib = ctx.storage.read(LIB_KEY) || [];
-        old.days.forEach((d) => d.exercises.forEach((x) => { if (!lib.some((l) => l.id === x.id)) lib.push({ id: x.id, name: x.name }); }));
+        old.days.forEach((d) => d.exercises.forEach((x) => { if (!lib.some((l) => l.id === x.id)) lib.push(Object.assign({ id: x.id, name: x.name }, x.type ? { type: x.type } : {})); }));
         const same = (a, b) => a.toLowerCase() === b.toLowerCase();
         const next = { days: pending.days.map((d) => ({
           id: ctx.newId('day'), name: d.name,
           exercises: d.exercises.map((x) => {
             let entry = lib.find((l) => same(l.name, x.name));
             if (!entry) { entry = { id: ctx.newId('ex'), name: x.name }; lib.push(entry); }
-            return { id: entry.id, name: entry.name, sets: x.sets, reps: x.reps, weight: x.weight };
+            // The plan Exercise takes the reply's type (none = Weighted); the library entry follows so it is one Exercise with one type.
+            if (x.type) entry.type = x.type; else delete entry.type;
+            return Object.assign({ id: entry.id, name: entry.name }, T().targetOf(T().typeOf(x), x));
           }),
         })) };
         ctx.storage.write(LIB_KEY, lib);

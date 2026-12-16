@@ -24,11 +24,16 @@
 
   // Added wording for chat AIs (there is no structured-output schema in a chat window). The instructions, the Profile and the
   // schema come from assistant-prompts.js / core-assistant.js; nothing from there is reworded or duplicated here.
-  const EXAMPLE = { days: [{ name: 'Day A', exercises: [{ name: 'Goblet Squat', sets: 3, reps: 10, weight: 35 }, { name: 'Push-Up', sets: 3, reps: 8, weight: 0 }] }] };
+  const EXAMPLE = { days: [{ name: 'Day A', exercises: [
+    { name: 'Goblet Squat', sets: 3, reps: 10, weight: 35 },
+    { name: 'Push-Up', type: 'bodyweight', sets: 3, reps: 8 },
+    { name: 'Plank', type: 'timed', sets: 3, seconds: 30 },
+  ] }] };
   const chatFormat = () => [
     'HOW TO ANSWER',
     'I will paste your reply straight into an app, so reply with JSON only: no greeting, no explanation, no markdown, nothing before or after the JSON.',
-    'All weights are in pounds, never kilograms (use 0 for bodyweight Exercises).',
+    'All weights are in pounds, never kilograms.',
+    'Exercise types: leave "type" out (or "weighted") for an Exercise with added weight: "sets", "reps", "weight". Use "bodyweight" for reps with no added load: "sets", "reps", no weight. Use "timed" for holds: "sets" and "seconds" (1 to 600), no reps, no weight.',
     'The JSON must follow this JSON Schema exactly:',
     JSON.stringify(GymLog.assistantPrompts.planSchema),
     '',
@@ -37,7 +42,7 @@
   ].join('\n');
 
   const currentPlanLines = (plan) => plan.days.filter((d) => d.exercises.length)
-    .map((d) => d.name + ': ' + d.exercises.map((e) => e.name + ' ' + e.sets + 'x' + e.reps + ' @ ' + e.weight + ' lb').join('; '));
+    .map((d) => d.name + ': ' + d.exercises.map((e) => e.name + ' ' + GymLog.exerciseTypes.promptTarget(e)).join('; '));
 
   const EMPTY = 'Nothing was pasted. Paste the whole reply from your AI, then try again.';
   const MESSAGES = {

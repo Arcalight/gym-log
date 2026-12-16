@@ -13,11 +13,12 @@ GymLog.assistantPromptsAdjust = (function () {
     '- Respect injuries and limitations. If something hurts, remove or substitute any Exercise that could aggravate it.',
     '- If they are short on time, cut Exercises or sets, keeping the most important ones. If equipment is busy, substitute an Exercise that trains the same muscles with other equipment. If they are tired, lower the weights and volume.',
     '- Exercises marked as already done in this Session will stay in the Session whatever you answer: do not change their Targets and do not repeat them.',
-    '- Give every Exercise a Target: whole numbers of sets and reps and a weight in pounds (0 for bodyweight). Never more than 12 Exercises, no Exercise twice, all weights in pounds, never kilograms.',
+    '- Every Exercise has a type. "weighted" (the default) has "sets", "reps" and "weight" in pounds. "bodyweight" (push-ups, pull-ups, dips) has "sets" and "reps" and NO weight. "timed" (plank, wall sit, dead hang) has "sets" and "seconds" (a whole number from 1 to 600) and NO reps and NO weight. Keep an Exercise\'s type as it is unless the request calls for changing it; use "timed" for holds and "bodyweight" for no-load rep Exercises.',
+    '- Never more than 12 Exercises, no Exercise twice, all weights in pounds, never kilograms.',
     '- Be conservative with weights. For an Exercise with no history, start light with plenty of reps in reserve; the person edits weights later. Your weights are suggestions only.',
     '- If recent results are given, base weights for known Exercises on what they actually lifted.',
     '',
-    'Answer with ONLY the revised day as JSON that matches the required schema: an "exercises" list, each with "name", "sets", "reps" and "weight" (pounds). No other text.',
+    'Answer with ONLY the revised day as JSON that matches the required schema: an "exercises" list, each with "name", "sets" and the fields for its type ("reps" and "weight" in pounds for weighted, "reps" for bodyweight, "seconds" for timed), plus "type" when it is not weighted. No other text.',
   ].join('\n');
 
   const schema = {
@@ -27,8 +28,12 @@ GymLog.assistantPromptsAdjust = (function () {
         type: 'array',
         items: {
           type: 'object',
-          properties: { name: { type: 'string' }, sets: { type: 'integer' }, reps: { type: 'integer' }, weight: { type: 'number' } },
-          required: ['name', 'sets', 'reps', 'weight'],
+          // type, reps, weight and seconds are optional: no type means weighted; the app checks which fields each type needs.
+          properties: {
+            name: { type: 'string' }, type: { type: 'string', enum: ['weighted', 'bodyweight', 'timed'] }, sets: { type: 'integer' },
+            reps: { type: 'integer' }, weight: { type: 'number' }, seconds: { type: 'integer' },
+          },
+          required: ['name', 'sets'],
           additionalProperties: false,
         },
       },
@@ -44,9 +49,9 @@ GymLog.assistantPromptsAdjust = (function () {
     { id: 'tired', label: 'Feeling tired', text: 'I am feeling tired today. Lower the weights and the volume so the workout is easier.' },
   ];
 
-  const line = (e) => e.name + ' ' + e.sets + 'x' + e.reps + ' @ ' + e.weight + ' lb';
+  const line = (e) => e.name + ' ' + GymLog.exerciseTypes.promptTarget(e);
 
-  // base: [{ name, sets, reps, weight, done? }] where done is the number of Sets already logged in an active Session.
+  // base: [{ name, type?, sets, reps?, weight?, seconds?, done? }] where done is the number of Sets already logged in an active Session.
   function userMessage({ profile, recent, dayName, base, inSession, quickIds, note }) {
     const out = [GymLog.assistantPrompts.userMessage({ profile, recent, note: '', feedback: '', previous: null })];
     out.push('', (inSession ? 'The Workout Day being done right now (a Session is in progress): ' : 'The Workout Day to adjust: ') + dayName);

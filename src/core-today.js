@@ -22,7 +22,11 @@
       }
       return {
         sessionId: last.id, dayName: last.dayName, totalSets: sum.totalSets, durationMs: sum.durationMs,
-        personalRecords: sum.personalRecords.map((r) => ({ name: r.name, weight: r.weight, reps: r.reps })), next,
+        personalRecords: sum.personalRecords.map((r) => {
+          const o = { name: r.name }; // Weighted: weight and reps; Bodyweight: type and reps; Timed: type and seconds
+          ['type', 'weight', 'reps', 'seconds'].forEach((k) => { if (r[k] !== undefined) o[k] = r[k]; });
+          return o;
+        }), next,
       };
     },
   }));

@@ -5,6 +5,7 @@
 (function () {
   const LIMITS = { exercises: 12, sets: 10, reps: 100, weightLb: 1500, nameLength: 60 };
   const name = (v) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '');
+  const T = () => GymLog.exerciseTypes; // shared helper (src/exercise-types.js)
   const whole = (v, max) => Number.isInteger(v) && v >= 1 && v <= max;
   const RECENT_SESSIONS = 5, SESSIONS_KEY = 'sessions', LIB_KEY = 'exerciseLibrary', HISTORY_KEY = 'workoutDayHistory', HELD_KEY = 'todayVersion';
   const MESSAGES = {
@@ -22,7 +23,7 @@
   const fail = (kind) => ({ status: 'error', kind, message: MESSAGES[kind] });
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 
-  // Clean [{ name, sets, reps, weight }] or null when the reply is not usable.
+  // Clean [{ name, type?, sets, reps?, weight?, seconds? }] or null when the reply is not usable.
   function validExercises(raw) {
     if (!raw || !Array.isArray(raw.exercises) || raw.exercises.length < 1 || raw.exercises.length > LIMITS.exercises) return null;
     const seen = {}, out = [];
@@ -30,15 +31,15 @@
       const n = e && name(e.name);
       if (!n || n.length > LIMITS.nameLength || seen[n.toLowerCase()]) return null;
       seen[n.toLowerCase()] = true;
-      if (!whole(e.sets, LIMITS.sets) || !whole(e.reps, LIMITS.reps)) return null;
-      if (typeof e.weight !== 'number' || !isFinite(e.weight) || e.weight < 0 || e.weight > LIMITS.weightLb) return null;
-      out.push({ name: n, sets: e.sets, reps: e.reps, weight: e.weight });
+      const v = T().replyExercise(e, LIMITS);
+      if (!v.exercise) return null;
+      out.push(Object.assign({ name: n }, v.exercise));
     }
     return out;
   }
 
   function diff(base, next) {
-    const target = (e) => ({ sets: e.sets, reps: e.reps, weight: e.weight });
+    const target = (e) => T().targetOf(T().typeOf(e), e);
     const find = (list, n) => list.find((e) => same(e.name, n));
     return {
       removed: base.filter((e) => !find(next, e.name)).map((e) => ({ name: e.name })),
@@ -60,11 +61,11 @@
       const session = sessions.find((s) => s.status === 'active');
       if (session) {
         return { inSession: true, dayId: session.dayId, dayName: session.dayName,
-          base: session.exercises.filter((e) => !e.skipped || e.sets.length).map((e) => Object.assign({ name: e.name, done: e.sets.length }, e.target)) };
+          base: session.exercises.filter((e) => !e.skipped || e.sets.length).map((e) => Object.assign({ name: e.name, done: e.sets.length }, T().targetOf(T().typeOf(e), e.target))) };
       }
       const day = ctx.getPlan().days.find((d) => d.id === dayId);
       if (!day) throw new Error('Unknown Workout Day');
-      return { inSession: false, dayId: day.id, dayName: day.name, base: day.exercises.map((e) => ({ name: e.name, sets: e.sets, reps: e.reps, weight: e.weight })) };
+      return { inSession: false, dayId: day.id, dayName: day.name, base: day.exercises.map((e) => Object.assign({ name: e.name }, T().targetOf(T().typeOf(e), e))) };
     }
 
     // The last few finished Sessions: the Best Set of each Exercise that has Sets. (Same rule as core-assistant.js.)
@@ -72,10 +73,7 @@
       const done = (ctx.storage.read(SESSIONS_KEY) || []).filter((s) => s.status === 'finished');
       return done.slice(-RECENT_SESSIONS).reverse().map((s) => ({
         date: new Date(s.finishedAt).toISOString().slice(0, 10), dayName: s.dayName,
-        exercises: s.exercises.filter((e) => e.sets.length).map((e) => {
-          const top = e.sets.reduce((b, t) => (t.weight > b.weight || (t.weight === b.weight && t.reps > b.reps) ? t : b));
-          return { name: e.name, weight: top.weight, reps: top.reps };
-        }),
+        exercises: s.exercises.map(T().recentOf).filter(Boolean),
       })).filter((s) => s.exercises.length);
     }
     function request(opts, c) {
@@ -87,15 +85,19 @@
       return { text, includesRecentResults: recent.length > 0, dayName: c.dayName, inSession: c.inSession };
     }
 
-    // Gives each proposed Exercise its library id (matched by name) or a new library entry. Persists the library if it grew.
-    function withIds(exercises) {
+    // Gives each proposed Exercise its library id (matched by name) or a new library entry. Persists the library if it grew or changed.
+    function withIds(exercises, permanent) {
       const lib = ctx.storage.read(LIB_KEY) || []; // key owned by core-plan.js
       let grew = false;
-      ctx.getPlan().days.forEach((d) => d.exercises.forEach((x) => { if (!lib.some((l) => l.id === x.id)) { lib.push({ id: x.id, name: x.name }); grew = true; } }));
+      ctx.getPlan().days.forEach((d) => d.exercises.forEach((x) => { if (!lib.some((l) => l.id === x.id)) { lib.push(Object.assign({ id: x.id, name: x.name }, x.type ? { type: x.type } : {})); grew = true; } }));
       const out = exercises.map((e) => {
         let entry = lib.find((l) => same(l.name, e.name));
-        if (!entry) { entry = { id: ctx.newId('ex'), name: e.name }; lib.push(entry); grew = true; }
-        return { id: entry.id, name: entry.name, sets: e.sets, reps: e.reps, weight: e.weight };
+        if (!entry) { entry = Object.assign({ id: ctx.newId('ex'), name: e.name }, e.type ? { type: e.type } : {}); lib.push(entry); grew = true; }
+        else if (permanent && T().typeOf(entry) !== T().typeOf(e)) { // one Exercise, one type: Make permanent moves the library with the plan; today only does not
+          if (e.type) entry.type = e.type; else delete entry.type;
+          grew = true;
+        }
+        return Object.assign({ id: entry.id, name: entry.name }, T().targetOf(T().typeOf(e), e));
       });
       if (grew) ctx.storage.write(LIB_KEY, lib);
       return out;
@@ -112,7 +114,6 @@
       if (JSON.stringify(now) !== JSON.stringify(entry.applied)) return { entry, index, problem: 'This Workout Day has been changed since, so the earlier version was not put back. Nothing was changed.' };
       return { entry, index };
     }
-    const snapshot = (e) => ({ exerciseId: e.id, name: e.name, target: { sets: e.sets, reps: e.reps, weight: e.weight }, sets: [] });
 
     return {
       // mode 'today': only today. Before a Session exists it holds the proposal as today's version of the day (no Session starts; the plan is not touched); during a Session
@@ -130,7 +131,7 @@
         const plan = ctx.getPlan();
         const day = plan.days.find((d) => d.id === pending.dayId);
         if (!day && (mode === 'permanent' || !session)) throw new Error('That Workout Day no longer exists');
-        const next = withIds(pending.exercises);
+        const next = withIds(pending.exercises, mode === 'permanent');
         if (mode === 'permanent') {
           const history = ctx.storage.read(HISTORY_KEY) || [];
           const previous = ctx.copy(day);
@@ -144,7 +145,8 @@
           const kept = session.exercises.filter((e) => e.sets.length);
           next.forEach((e) => {
             const k = kept.find((x) => x.exerciseId === e.id);
-            if (k) k.target = { sets: e.sets, reps: e.reps, weight: e.weight }; else kept.push(snapshot(e));
+            // An Exercise with logged Sets keeps its own type (its Sets are in that unit); the new Target applies only when the type matches.
+            if (k) { if (T().typeOf(k) === T().typeOf(e)) k.target = T().snapshotOf(e).target; } else kept.push(T().snapshotOf(e));
           });
           session.exercises = kept;
           ctx.storage.write(SESSIONS_KEY, list);
@@ -156,7 +158,7 @@
         pending = null;
         return held ? { sessionStarted: false, heldForToday: true } : { sessionStarted: false };
       },
-      // Today's version of a Workout Day ({ dayId, exercises: [{ id, name, sets, reps, weight }] }), or null if none was held today.
+      // Today's version of a Workout Day ({ dayId, exercises: [{ id, name, type?, sets, reps?, weight?, seconds? }] }), or null if none was held today.
       getTodayVersion(dayId, opts) {
         const h = ctx.storage.read(HELD_KEY);
         const now = opts && opts.now !== undefined ? opts.now : Date.now();

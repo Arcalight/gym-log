@@ -37,7 +37,11 @@
     // background values are text, or a number (years trained), or empty
     (v.background === undefined || (isObj(v.background) && Object.keys(v.background).every((k) => optStr(v.background[k]) || num0(v.background[k]))));
 
-  const target = (t) => isObj(t) && posInt(t.sets) && posInt(t.reps) && num0(t.weight);
+  // Exercise types (src/exercise-types.js): `type` and `seconds` are optional fields; no type means Weighted, so old backups import.
+  // A plan Exercise or snapshot Target must have exactly the fields of its type; a library entry only a valid type.
+  const T = () => GymLog.exerciseTypes;
+  const target = (t, type) => isObj(t) && T().shapeProblem(Object.assign({}, t, { type }), true) === null;
+  const typeOk = (v) => v === undefined || T().isType(v);
   const guideText = (v) => typeof v === 'string' && v.trim().length > 0;
   const guideList = (v) => Array.isArray(v) && v.length > 0 && v.every(guideText);
   const validators = {
@@ -49,12 +53,12 @@
     profile: validProfile,
     claudeModel: (v) => isStr(v),
     workoutPlan: (v) => isObj(v) && each(v.days, (d) => isObj(d) && isStr(d.id) && isStr(d.name) &&
-      each(d.exercises, (x) => isObj(x) && isStr(x.id) && isStr(x.name) && target(x))),
-    exerciseLibrary: (v) => each(v, (l) => isObj(l) && isStr(l.id) && isStr(l.name)),
+      each(d.exercises, (x) => isObj(x) && isStr(x.id) && isStr(x.name) && typeOk(x.type) && target(x, x.type))),
+    exerciseLibrary: (v) => each(v, (l) => isObj(l) && isStr(l.id) && isStr(l.name) && typeOk(l.type)),
     sessions: (v) => each(v, (s) => isObj(s) && isStr(s.id) && (s.status === 'active' || s.status === 'finished') &&
       typeof s.startedAt === 'number' && isStr(s.dayId) && typeof s.dayName === 'string' &&
-      each(s.exercises, (e) => isObj(e) && isStr(e.exerciseId) && typeof e.name === 'string' && target(e.target) &&
-        each(e.sets, (st) => isObj(st) && num0(st.weight) && posInt(st.reps)))) &&
+      each(s.exercises, (e) => isObj(e) && isStr(e.exerciseId) && typeof e.name === 'string' && typeOk(e.type) && target(e.target, e.type) &&
+        each(e.sets, (st) => T().setProblem(T().typeOf(e), st) === null))) &&
       v.filter((s) => s.status === 'active').length <= 1,
   };
   // Keys that may legitimately be absent (never saved yet) and so are exported as null.

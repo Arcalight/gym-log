@@ -124,11 +124,11 @@
     const core = mk();
     const planBefore = JSON.stringify(core.getWorkoutPlan());
     core.startSession('day-push');
-    core.addSessionExercise({ name: 'Dips' });
+    core.addSessionExercise({ name: 'Cable Fly' });
     const e = core.getActiveSession().exercises[4];
-    assertEqual(e.name, 'Dips');
+    assertEqual(e.name, 'Cable Fly');
     assertEqual(e.target, { sets: 3, reps: 10, weight: 0 });
-    assertEqual(core.getExerciseLibrary().some((l) => l.id === e.exerciseId && l.name === 'Dips'), true);
+    assertEqual(core.getExerciseLibrary().some((l) => l.id === e.exerciseId && l.name === 'Cable Fly'), true);
     assertEqual(JSON.stringify(core.getWorkoutPlan()), planBefore);
     core.logSet(e.exerciseId, 0, 12);
     assertEqual(byId(core.getActiveSession(), e.exerciseId).sets, [{ weight: 0, reps: 12 }]);

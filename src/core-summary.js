@@ -1,39 +1,43 @@
 /* Core module: Finish, Session Summary, Personal Records, History.
    Reads/writes the same 'sessions' list as core-sessions.js. Finishing sets status 'finished' and finishedAt;
    the Session operations there only touch the active Session, so a finished Session is locked.
-   Best Set = an Exercise's top Set in a Session: heaviest weight, more reps breaks a tie. Last time = the latest earlier
-   finished Session where the Exercise has a Best Set, whichever Workout Day. Personal Record = an Exercise's heaviest
-   weight (at one or more reps) strictly beating every earlier finished Session; an Exercise with no earlier finished
-   Sets has nothing to beat, so it has no record.
+   Best Set = an Exercise's top Set in a Session: Weighted heaviest weight (more reps breaks a tie), Bodyweight most reps,
+   Timed longest seconds. Last time = the latest earlier finished Session where the Exercise has a Best Set AND the same type,
+   whichever Workout Day. Personal Record = an Exercise's best Set value strictly beating every earlier finished Session of the
+   same type; with no earlier same-type Sets there is nothing to beat, so no record (a type change starts fresh).
+   Derived results omit `type` for Weighted (like stored data); read it with GymLog.exerciseTypes.typeOf.
    Exercises are matched by exerciseId, never by name. "Earlier" = earlier in the stored list (oldest first). */
 (function () {
   const KEY = 'sessions';
+  const T = () => GymLog.exerciseTypes; // shared helper (src/exercise-types.js)
   const sum = (a) => a.reduce((x, y) => x + y, 0);
-  // Heaviest Set; more reps breaks a tie. null when there are no Sets.
-  const bestSetOf = (sets) => sets.reduce((b, t) => (!b || t.weight > b.weight || (t.weight === b.weight && t.reps > b.reps) ? t : b), null);
-  const changeSince = (now, before) => {
+  // The number a Best Set is ranked by, per type: weight (lb), reps, or seconds. Types are never compared with each other.
+  const metric = (type, t) => (type === 'timed' ? t.seconds : type === 'bodyweight' ? t.reps : t.weight);
+  const UNIT = { weighted: 'lb', bodyweight: 'reps', timed: 'sec' };
+  // The Set fields of a Best Set, in the shape of its type.
+  const shape = (type, t) => (type === 'timed' ? { seconds: t.seconds } : type === 'bodyweight' ? { reps: t.reps } : { weight: t.weight, reps: t.reps });
+  const typed = (type, o) => Object.assign(type === 'weighted' ? {} : { type }, o); // `type` is omitted for Weighted, as in stored data
+  function changeSince(type, now, before) {
     if (!before) return { kind: 'new' };
-    if (now.weight !== before.weight) return { kind: now.weight > before.weight ? 'up' : 'down', unit: 'lb', amount: Math.abs(now.weight - before.weight) };
-    if (now.reps !== before.reps) return { kind: now.reps > before.reps ? 'up' : 'down', unit: 'reps', amount: Math.abs(now.reps - before.reps) };
+    if (metric(type, now) !== metric(type, before)) return { kind: metric(type, now) > metric(type, before) ? 'up' : 'down', unit: UNIT[type], amount: Math.abs(metric(type, now) - metric(type, before)) };
+    if (type === 'weighted' && now.reps !== before.reps) return { kind: now.reps > before.reps ? 'up' : 'down', unit: 'reps', amount: Math.abs(now.reps - before.reps) };
     return { kind: 'same' };
-  };
+  }
 
   GymLog.registerCoreModule('summary', (ctx) => {
     const load = () => ctx.storage.read(KEY) || [];
 
-    // Best weight for an Exercise across the given Sessions (finished only).
-    function bests(sessions, exerciseId) {
-      let weight = null;
+    // Best value (weight, reps or seconds) for an Exercise of a type across the given Sessions (finished only, same type only).
+    function best(sessions, exerciseId, type) {
+      let top = null;
       sessions.forEach((s) => {
         if (s.status !== 'finished') return;
         s.exercises.forEach((e) => {
-          if (e.exerciseId !== exerciseId) return;
-          e.sets.forEach((t) => {
-            if (weight === null || t.weight > weight) weight = t.weight;
-          });
+          if (e.exerciseId !== exerciseId || T().typeOf(e) !== type) return;
+          e.sets.forEach((t) => { if (top === null || metric(type, t) > top) top = metric(type, t); });
         });
       });
-      return { weight };
+      return top;
     }
 
     function summarize(list, idx) {
@@ -42,27 +46,27 @@
       const done = s.exercises.filter((e) => e.sets.length);
       const personalRecords = [], exercises = [], recordSets = {};
       s.exercises.forEach((e) => {
-        const prev = bests(earlier, e.exerciseId);
+        const type = T().typeOf(e);
+        const prev = best(earlier, e.exerciseId, type);
         let runMax = -Infinity;
         recordSets[e.exerciseId] = e.sets.map((t) => {
-          const isRecord = prev.weight !== null && t.weight > prev.weight && t.weight > runMax;
-          runMax = Math.max(runMax, t.weight);
+          const isRecord = prev !== null && metric(type, t) > prev && metric(type, t) > runMax;
+          runMax = Math.max(runMax, metric(type, t));
           return isRecord;
         });
         if (!e.sets.length) return;
-        const top = Math.max.apply(null, e.sets.map((t) => t.weight));
-        if (prev.weight !== null && top > prev.weight) {
-          const reps = Math.max.apply(null, e.sets.filter((t) => t.weight === top).map((t) => t.reps));
-          personalRecords.push({ exerciseId: e.exerciseId, name: e.name, weight: top, reps, previousBest: prev.weight });
+        const bestSet = T().bestSetOf(type, e.sets);
+        if (prev !== null && metric(type, bestSet) > prev) {
+          personalRecords.push(typed(type, Object.assign({ exerciseId: e.exerciseId, name: e.name }, shape(type, bestSet), { previousBest: prev })));
         }
-        const bestSet = bestSetOf(e.sets);
+        // Last time: the latest earlier finished Session where this Exercise had the same type and a Best Set.
         let lastTime = null;
         for (let i = idx - 1; i >= 0 && !lastTime; i--) {
           if (list[i].status !== 'finished') continue;
-          const o = list[i].exercises.find((x) => x.exerciseId === e.exerciseId);
-          if (o) lastTime = bestSetOf(o.sets);
+          const o = list[i].exercises.find((x) => x.exerciseId === e.exerciseId && T().typeOf(x) === type);
+          if (o) lastTime = T().bestSetOf(type, o.sets);
         }
-        exercises.push({ exerciseId: e.exerciseId, name: e.name, bestSet: { weight: bestSet.weight, reps: bestSet.reps }, change: changeSince(bestSet, lastTime) });
+        exercises.push(typed(type, { exerciseId: e.exerciseId, name: e.name, bestSet: shape(type, bestSet), change: changeSince(type, bestSet, lastTime) }));
       });
       const finishedAt = s.status === 'finished' ? s.finishedAt : null;
       return {
@@ -105,24 +109,24 @@
         const list = load();
         return list.map((s, i) => (s.status === 'finished' ? summarize(list, i) : null)).filter(Boolean).reverse();
       },
-      // Best Set of an Exercise in each finished Session that has Sets for it, oldest first.
+      // Best Set of an Exercise in each finished Session that has Sets for it, oldest first. Only Sessions of the Exercise's
+      // current type (the type in its most recent finished Session) are listed, so a chart never mixes weight, reps and seconds.
       getExerciseHistory(exerciseId) {
-        const out = [];
+        const rows = [];
         load().forEach((s) => {
           if (s.status !== 'finished') return;
           const e = s.exercises.find((x) => x.exerciseId === exerciseId);
-          if (!e || !e.sets.length) return;
-          const best = bestSetOf(e.sets);
-          out.push({ sessionId: s.id, finishedAt: s.finishedAt, weight: best.weight, reps: best.reps });
+          if (e && e.sets.length) rows.push({ s, type: T().typeOf(e), best: T().bestSetOf(T().typeOf(e), e.sets) });
         });
-        return out;
+        const current = rows.length ? rows[rows.length - 1].type : null;
+        return rows.filter((r) => r.type === current).map((r) => typed(r.type, Object.assign({ sessionId: r.s.id, finishedAt: r.s.finishedAt }, shape(r.type, r.best))));
       },
       // Exercises that have at least one logged Set in a finished Session (latest name wins).
       getHistoryExercises() {
         const map = {};
         load().forEach((s) => {
           if (s.status !== 'finished') return;
-          s.exercises.forEach((e) => { if (e.sets.length) map[e.exerciseId] = { exerciseId: e.exerciseId, name: e.name }; });
+          s.exercises.forEach((e) => { if (e.sets.length) map[e.exerciseId] = typed(T().typeOf(e), { exerciseId: e.exerciseId, name: e.name }); });
         });
         return Object.keys(map).map((k) => map[k]);
       },

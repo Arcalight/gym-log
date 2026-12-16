@@ -7,7 +7,7 @@
 (function () {
   const KEY = 'sessions';
   const LIB_KEY = 'exerciseLibrary';
-  const DEFAULT_TARGET = { sets: 3, reps: 10, weight: 0 };
+  const T = () => GymLog.exerciseTypes; // shared helper (src/exercise-types.js)
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 
   GymLog.registerCoreModule('session-changes', (ctx) => {
@@ -17,17 +17,17 @@
     function library() {
       const lib = ctx.storage.read(LIB_KEY) || [];
       for (const d of ctx.getPlan().days) for (const x of d.exercises) {
-        if (!lib.some((l) => l.id === x.id)) lib.push({ id: x.id, name: x.name });
+        if (!lib.some((l) => l.id === x.id)) lib.push(Object.assign({ id: x.id, name: x.name }, x.type ? { type: x.type } : {}));
       }
       return lib;
     }
-    // Plan Target for an Exercise (first Workout Day that has it), else a default.
-    function targetFor(id) {
+    // A snapshot for an Exercise: its plan Target (first Workout Day that has it), else a default Target of its type.
+    function planned(r) {
       for (const d of ctx.getPlan().days) {
-        const x = d.exercises.find((e) => e.id === id);
-        if (x) return { sets: x.sets, reps: x.reps, weight: x.weight };
+        const x = d.exercises.find((e) => e.id === r.id);
+        if (x) return T().snapshotOf(x);
       }
-      return Object.assign({}, DEFAULT_TARGET);
+      return T().snapshotOf({ id: r.id, name: r.name, type: r.type });
     }
     // ref = { exerciseId } (library) or { name } (typed). Returns { id, name, isNew, lib }.
     function resolve(ref) {
@@ -35,17 +35,18 @@
       if (ref && ref.exerciseId) {
         const hit = lib.find((l) => l.id === ref.exerciseId);
         if (!hit) throw new Error('Unknown Exercise');
-        return { id: hit.id, name: hit.name, lib, isNew: false };
+        return { id: hit.id, name: hit.name, type: T().typeOf(hit), lib, isNew: false };
       }
       const name = String((ref && ref.name) == null ? '' : ref.name).trim().replace(/\s+/g, ' ');
       if (!name) throw new Error('Exercise needs a name');
       const hit = lib.find((l) => same(l.name, name));
-      if (hit) return { id: hit.id, name: hit.name, lib, isNew: false };
-      const made = { id: ctx.newId('ex'), name };
+      if (hit) return { id: hit.id, name: hit.name, type: T().typeOf(hit), lib, isNew: false };
+      // Typed by hand and never seen before: the type defaults from the name (Plank is Timed, Push-Up is Bodyweight, ...).
+      const type = T().defaultTypeForName(name);
+      const made = Object.assign({ id: ctx.newId('ex'), name }, type === 'weighted' ? {} : { type });
       lib.push(made);
-      return { id: made.id, name, lib, isNew: true };
+      return { id: made.id, name, type, lib, isNew: true };
     }
-    const fresh = (id, name, target) => ({ exerciseId: id, name, target: Object.assign({}, target), sets: [] });
 
     function change(fn) {
       const list = load();
@@ -70,7 +71,8 @@
           const i = session.exercises.indexOf(find(session, exerciseId));
           const old = session.exercises[i];
           if (r.id !== exerciseId && session.exercises.some((x) => x.exerciseId === r.id)) throw new Error(r.name + ' is already in this Session');
-          const next = fresh(r.id, r.name, old.target);
+          // The sets carry over; the other Target fields are the new type's (kept when the old Exercise had them, else defaults).
+          const next = T().snapshotOf(Object.assign({ id: r.id, name: r.name, type: r.type }, old.target));
           if (old.sets.length) session.exercises.splice(i + 1, 0, next);
           else session.exercises[i] = next;
         });
@@ -81,7 +83,7 @@
         const r = resolve(ref);
         change((session) => {
           if (session.exercises.some((x) => x.exerciseId === r.id)) throw new Error(r.name + ' is already in this Session');
-          session.exercises.push(fresh(r.id, r.name, targetFor(r.id)));
+          session.exercises.push(planned(r));
         });
         keepLibrary(r);
       },
@@ -95,7 +97,7 @@
         change((session) => {
           const kept = session.exercises.filter((x) => x.sets.length);
           day.exercises.forEach((x) => {
-            if (!kept.some((k) => k.exerciseId === x.id)) kept.push(fresh(x.id, x.name, { sets: x.sets, reps: x.reps, weight: x.weight }));
+            if (!kept.some((k) => k.exerciseId === x.id)) kept.push(T().snapshotOf(x));
           });
           session.exercises = kept;
           session.dayId = day.id;
