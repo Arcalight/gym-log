@@ -39,10 +39,11 @@ These are my personal notes, taken while using the gym log app at the gym. I use
 
 ## Inbox (new notes, not yet sorted)
 
+- [ ] Timer beeps: consider having the last 5 seconds of a countdown beep once each second, and a slightly longer beep when it ends. (2026-12-15, Hold timer)
 
 ## Done
 
-- [x] I don’t know that the total volume of weight is a valuable measurement to track. Let’s see if there’s something else that can be tracked in its place that would make sense. Also, certain exercises like planks require you to hold for a certain amount of time rather than do reps with a certain amount of weight. Currently the planks just say 0 pounds and it doesn’t make it clear exactly what metric is using? as in 30 seconds. Let’s update that for for exercises, it makes sense and if possible add a timer that you can start for each repetition, for example, if you have three sets of 30 seconds of holding the plank position, then it says that and you can press a button to start a timer for 30 seconds. The time for that timer should be adjustable if you need to do more or less for exercise (2026-12-15, Today) **→ spec: issue #16 (Exercise types, Best Set summary, and timers)** _(implemented as #17-#20, live; awaiting owner confirmation)_
+- [x] I don’t know that the total volume of weight is a valuable measurement to track. Let’s see if there’s something else that can be tracked in its place that would make sense. Also, certain exercises like planks require you to hold for a certain amount of time rather than do reps with a certain amount of weight. Currently the planks just say 0 pounds and it doesn’t make it clear exactly what metric is using? as in 30 seconds. Let’s update that for for exercises, it makes sense and if possible add a timer that you can start for each repetition, for example, if you have three sets of 30 seconds of holding the plank position, then it says that and you can press a button to start a timer for 30 seconds. The time for that timer should be adjustable if you need to do more or less for exercise (2026-12-15, Today) **→ spec: issue #16 (Exercise types, Best Set summary, and timers)** _(implemented as #17-#20, live; confirmed working on the owner's phone 2026-12-15: Best Set summary, Exercise types, Hold timer (flash and beep seen), Rest timer)_
 
 - [x] **In-app feedback option.** Let me submit suggestions for improvements from inside the app while I'm at the gym. Goal: faster, more relevant feedback captured in the moment. _(implemented, awaiting owner confirmation)_
 
