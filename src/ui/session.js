@@ -20,6 +20,17 @@
   // UI-only expansion state (never stored): the Exercise last logged or tapped, and whether the next render should
   // advance past it because its Sets are complete. The decision of which Exercise is current lives in the core.
   let focusId = null, advance = false, focusSession = null;
+  const HT = GymLog.ui.holdTimer;
+
+  // The area that replaces the Seconds stepper and Log Set on the Exercise whose Hold timer is active.
+  const holdPanel = () => {
+    const p = HT.phase();
+    if (p === 'running') return '<div class="hold" data-hold="running"><div class="hold-time" data-hold-time>' + HT.clock() + '</div><button class="btn btn-secondary btn-lg btn-block" data-hold-stop>Stop</button></div>';
+    const n = HT.logSeconds();
+    return '<div class="hold hold-' + p + '" data-hold="' + p + '"><div class="hold-time">' + (p === 'done' ? 'Done' : 'Stopped') + '</div>' +
+      '<button class="btn btn-log btn-block" data-hold-log>' + (p === 'done' ? 'Log Set (' + n + ' sec)' : 'Log elapsed (' + n + ' sec)') + '</button>' +
+      '<button class="btn btn-ghost btn-block mt-2" data-hold-discard>Discard</button></div>';
+  };
 
   function openSession() {
     GymLog.ui.openScreen('Session', (el, { core }) => {  // title is replaced by the day name below
@@ -27,6 +38,9 @@
       if (!s) { GymLog.ui.show('today'); return; }
       document.getElementById('title').textContent = s.dayName;
       if (focusSession !== s.id) { focusSession = s.id; focusId = null; }
+      // A Hold timer only lives while its Exercise is still in this Session (not skipped, swapped away or removed).
+      const hd = HT.get();
+      if (hd && (hd.sessionId !== s.id || !s.exercises.some((x) => x.exerciseId === hd.exerciseId && !x.skipped))) HT.drop(true);
       const cur = core.getCurrentExerciseId({ preferredId: focusId, advanceIfDone: advance });
       focusId = cur; advance = false;
       const rec = core.getSessionSummary(s.id).recordSets;
@@ -43,8 +57,11 @@
         '<div class="sub">Last time: ' + (x.lastTime.length ? x.lastTime.map(fmt(TT.typeOf(x))).join(', ') : 'none') + '</div>' +
         '<div class="chips">' + (x.sets.map((t, k) => '<span class="chip' + (rec[x.exerciseId][k] ? ' pr' : '') + '">' + fmt(TT.typeOf(x))(t) + (rec[x.exerciseId][k] ? ' &#127942; PR' : '') + '</span>').join('') || '<span class="sub">No Sets yet</span>') +
         (x.sets.length ? '<button class="btn btn-ghost btn-sm" data-undo>Undo</button>' : '') + '</div>' +
-        FIELDS_OF[TT.typeOf(x)].map((k) => stepper(FIELDS[k].label.replace('Seconds', 'Time'), FIELDS[k].unit, FIELDS[k].attr, FIELDS[k].step, FIELDS[k].step, x.prefill[k], FIELDS[k].label)).join('') +
-        '<button class="btn btn-log btn-block mt-4" data-log>Log Set</button></div></div>').join('') +
+        (HT.get() && HT.get().exerciseId === x.exerciseId ? holdPanel() :
+          FIELDS_OF[TT.typeOf(x)].map((k) => stepper(FIELDS[k].label.replace('Seconds', 'Time'), FIELDS[k].unit, FIELDS[k].attr, FIELDS[k].step, FIELDS[k].step, x.prefill[k], FIELDS[k].label)).join('') +
+          (TT.typeOf(x) === 'timed' ? '<button class="btn btn-primary btn-lg btn-block mt-3" data-hold-start' + (HT.get() ? ' disabled' : '') + '>Start timer</button>' +
+            (HT.get() ? '<div class="sub mt-2">Another timer is running.</div>' : '') : '') +
+          '<button class="btn btn-log btn-block mt-4" data-log>Log Set</button>') + '</div></div>').join('') +
         '<div class="actions"><button class="btn btn-secondary" id="add-ex">+ Add exercise</button><button class="btn btn-secondary" id="switch-day">Switch day</button><button class="btn btn-secondary" id="adjust">Adjust with Claude</button></div>' +
         '<div id="change-panel"></div><datalist id="lib">' + lib.map((l) => '<option value="' + e(l.name) + '">').join('') + '</datalist>' +
         '<button class="btn btn-primary btn-lg btn-block mt-4" id="finish">Finish Session</button><button class="btn btn-danger btn-block mt-3" id="discard">Discard Session</button>' + GymLog.ui.feedbackButton();
@@ -71,7 +88,8 @@
         // The Exercise being edited mid-entry (focused field, or a weight/reps/seconds typed or stepped but not yet logged) is never force-closed.
         const keys = FIELDS_OF[TT.typeOf(x)];
         const input = (k) => card.querySelector('[data-' + FIELDS[k].attr + 'v]');
-        card.isEditing = () => !card.classList.contains('collapsed') && (card.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' ||
+        const holding = !!HT.get() && HT.get().exerciseId === x.exerciseId;
+        card.isEditing = () => !card.classList.contains('collapsed') && (holding || card.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' ||
           keys.some((k) => Number(input(k).value) !== x.prefill[k]));
         toggle.addEventListener('click', () => {
           el.querySelectorAll('.card[data-ex]').forEach((c) => {
@@ -84,6 +102,20 @@
         card.querySelector('[data-swap]').addEventListener('click', () => askName('Swap', (ref) => core.swapSessionExercise(x.exerciseId, ref)));
         const sk = card.querySelector('[data-skip]');
         if (sk) sk.addEventListener('click', () => run(() => core.skipSessionExercise(x.exerciseId)));
+        const u = card.querySelector('[data-undo]');
+        if (u) u.addEventListener('click', () => { core.undoLastSet(x.exerciseId); focusId = x.exerciseId; openSession(); });
+        if (holding) {
+          // Logging a held Set goes through the same logSet and advance/collapse as a typed one; it never happens automatically.
+          const stop = card.querySelector('[data-hold-stop]'), lg = card.querySelector('[data-hold-log]'), ds = card.querySelector('[data-hold-discard]');
+          if (stop) stop.addEventListener('click', () => HT.stop());
+          if (ds) ds.addEventListener('click', () => HT.drop());
+          if (lg) lg.addEventListener('click', () => {
+            const n = HT.logSeconds();
+            HT.drop(true);
+            core.logSet(x.exerciseId, { seconds: n }); focusId = x.exerciseId; advance = true; openSession();
+          });
+          return;
+        }
         const val = {};
         keys.forEach((k) => { val[k] = x.prefill[k]; });
         // Typed value: accepted only if a number within min..max (whole where needed); otherwise revert to the previous value.
@@ -98,27 +130,45 @@
           }));
         });
         card.querySelector('[data-log]').addEventListener('click', () => { commit(); core.logSet(x.exerciseId, Object.assign({}, val)); focusId = x.exerciseId; advance = true; openSession(); });
-        const u = card.querySelector('[data-undo]');
-        if (u) u.addEventListener('click', () => { core.undoLastSet(x.exerciseId); focusId = x.exerciseId; openSession(); });
+        const hs = card.querySelector('[data-hold-start]');
+        if (hs) hs.addEventListener('click', () => { commit(); HT.start(x.exerciseId, s.id, val.seconds); });
       });
       el.querySelector('#finish').addEventListener('click', () => {
-        if (confirm('Finish this Session? It locks and can no longer be edited.')) { const r = core.finishSession(); GymLog.ui.openSummary(r.sessionId, 'today'); }
+        if (confirm('Finish this Session? It locks and can no longer be edited.')) { HT.drop(true); const r = core.finishSession(); GymLog.ui.openSummary(r.sessionId, 'today'); }
       });
       el.querySelector('#discard').addEventListener('click', () => {
-        if (confirm('Discard this Session and its Sets?')) { core.discardSession(); GymLog.ui.show('today'); }
+        if (confirm('Discard this Session and its Sets?')) { HT.drop(true); core.discardSession(); GymLog.ui.show('today'); }
       });
     }, { tab: 'today', name: 'session' });
   }
   GymLog.ui.openSession = openSession;
 
-  GymLog.ui.onShow(({ core }) => {
+  // Banner above the tab bar. While a Hold timer is active it also shows the remaining time (or "Timer done").
+  function renderBanner() {
+    const core = GymLog.ui.core();
     const b = document.getElementById('banner');
     const s = core.getActiveSession();
+    if (!s) HT.drop(true);
     const onSession = document.getElementById('screen').dataset.screen === 'session';
     if (!s || onSession) { b.hidden = true; return; }
     const n = s.exercises.reduce((a, x) => a + x.sets.length, 0);
+    const hd = HT.get(), p = HT.phase();
+    const hx = hd && s.exercises.find((x) => x.exerciseId === hd.exerciseId);
+    const sub = hx && p === 'running' ? e(hx.name) + ' <span data-banner-time>' + HT.clock() + '</span>' : hx && p === 'done' ? 'Timer done' : n + (n === 1 ? ' Set' : ' Sets') + ' logged';
     b.hidden = false;
-    b.innerHTML = '<span class="dot"></span><span class="banner-main"><b>' + e(s.dayName) + ' in progress</b><span>' + n + (n === 1 ? ' Set' : ' Sets') + ' logged</span></span><span class="banner-go">Return</span>';
-    b.onclick = openSession;
+    b.innerHTML = '<span class="dot"></span><span class="banner-main"><b>' + e(s.dayName) + ' in progress</b><span>' + sub + '</span></span><span class="banner-go">Return</span>';
+    b.onclick = () => { if (hd) focusId = hd.exerciseId; openSession(); };
+  }
+  GymLog.ui.onShow(renderBanner);
+
+  // Hold timer changes: update the numbers in place each tick; re-render when the timer starts, finishes, stops or is dropped.
+  HT.onChange((kind) => {
+    const onSession = document.getElementById('screen').dataset.screen === 'session';
+    if (kind === 'tick') {
+      const t = document.querySelector('[data-hold-time]'), bt = document.querySelector('[data-banner-time]');
+      if (t) t.textContent = HT.clock();
+      if (bt) bt.textContent = HT.clock();
+    } else if (onSession) openSession();
+    else renderBanner();
   });
 })();

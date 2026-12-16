@@ -26,6 +26,7 @@
   --on-accent: #ffffff;     /* text on --accent and --good buttons */
   --on-danger: #ffffff;     /* text on a solid danger button */
   --overlay: rgba(0, 0, 0, .4);
+  --flash: rgba(31, 122, 58, .35);   /* full-screen flash when a timer finishes */
   --shadow: 0 1px 2px rgba(0, 0, 0, .06);
 
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
@@ -41,7 +42,7 @@
     --good: #32b35a; --good-soft: #12301c;
     --gold: #f3c64a; --gold-soft: #3a2f0c;
     --danger: #ff6b62; --danger-soft: #3c1614;
-    --bar: #121214; --banner: #2c2c2e; --on-accent: #04101f; --on-danger: #1a0503; --overlay: rgba(0, 0, 0, .6); --shadow: none;
+    --bar: #121214; --banner: #2c2c2e; --on-accent: #04101f; --on-danger: #1a0503; --overlay: rgba(0, 0, 0, .6); --flash: rgba(50, 179, 90, .4); --shadow: none;
   }
 }
 
@@ -259,3 +260,12 @@ textarea.input, .field textarea { min-height: 88px; resize: vertical; }
 
 /* Quick-option chips are buttons: keep them at the 44px tap minimum (docs/design.md). */
 .chips button.chip { min-height: 44px; }
+
+/* ---------- Hold timer (Timed Exercises) ---------- */
+.hold { margin-top: var(--s3); text-align: center; }
+.hold-time { font-size: 72px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-bottom: var(--s3); }
+.hold-done .hold-time { color: var(--good); }
+.hold-stopped .hold-time { color: var(--muted); }
+.timer-flash { position: fixed; inset: 0; z-index: 60; pointer-events: none; background: var(--flash); animation: timer-flash 1.2s ease-out forwards; }
+@keyframes timer-flash { 0%, 30% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .timer-flash { animation: none; } }
